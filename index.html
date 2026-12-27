@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#c0704a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Осознанное питание">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Осознанное питание</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: #fdf6f0; color: #333; margin: 0;
+    padding: 12px 12px 80px; max-width: 720px; margin-left: auto; margin-right: auto;
+  }
+  h1 { text-align: center; color: #c0704a; font-size: 1.35em; margin: 6px 0 2px; }
+  .subtitle { text-align: center; color: #aaa; font-size: 0.8em; margin-bottom: 14px; }
+  .card {
+    background: #fff; border-radius: 16px; padding: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 14px;
+  }
+  label { display: block; font-weight: 600; margin-bottom: 5px; color: #7a5c4a; font-size: 0.88em; }
+  input[type="text"], textarea, input[type="number"], select {
+    width: 100%; padding: 11px; border: 1px solid #e8ddd4; border-radius: 10px;
+    font-size: 16px; font-family: inherit; margin-bottom: 12px; background: #fefcf9;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none; border-color: #c0704a; box-shadow: 0 0 0 3px rgba(192,112,74,0.12);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  button.primary {
+    width: 100%; background: #c0704a; color: #fff; border: none; padding: 13px;
+    border-radius: 12px; font-size: 1em; cursor: pointer; font-weight: 600;
+  }
+  button.primary:active { background: #a85a38; }
+  button.secondary {
+    background: #f2e6dc; color: #a85a38; border: none; padding: 10px 14px;
+    border-radius: 10px; font-size: 0.9em; cursor: pointer; font-weight: 600;
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
+  .tab {
+    flex: 1; min-width: 64px; text-align: center; padding: 9px 4px; border-radius: 12px;
+    background: #fff; color: #999; font-size: 0.78em; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.15s; white-space: nowrap;
+  }
+  .tab.active { background: #c0704a; color: #fff; }
+  .section-title { font-size: 1em; color: #c0704a; margin: 16px 0 8px; font-weight: 700; }
+
+  /* Шкалы 1-5 */
+  .scale { display: flex; gap: 4px; margin-bottom: 12px; }
+  .scale-btn {
+    flex: 1; padding: 10px 0; border: 1px solid #e8ddd4; border-radius: 8px;
+    background: #fefcf9; color: #bbb; font-weight: 700; cursor: pointer; font-size: 0.9em;
+  }
+  .scale-btn.active { background: #c0704a; color: #fff; border-color: #c0704a; }
+  .scale-hint { display: flex; justify-content: space-between; font-size: 0.72em; color: #bbb; margin: -8px 0 12px; }
+
+  /* Чипы триггеров */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip {
+    padding: 7px 12px; border-radius: 20px; background: #f5ede6; color: #a85a38;
+    font-size: 0.82em; cursor: pointer; border: 2px solid transparent;
+  }
+  .chip.active { background: #c0704a; color: #fff; border-color: #a85a38; }
+
+  /* Статистика */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-box {
+    background: #fff; border-radius: 12px; padding: 12px 8px; text-align: center;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.05);
+  }
+  .stat-value { font-size: 1.4em; font-weight: 700; color: #c0704a; }
+  .stat-label { font-size: 0.72em; color: #999; margin-top: 2px; }
+
+  .analytics-block {
+    background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.05);
+  }
+  .analytics-block h3 { margin: 0 0 8px; font-size: 0.95em; color: #7a5c4a; }
+  .analytics-block p { margin: 0; font-size: 0.88em; color: #666; line-height: 1.45; }
+  .progress-bar {
+    height: 10px; background: #f0e6dd; border-radius: 6px; overflow: hidden; margin: 6px 0;
+  }
+  .progress-fill { height: 100%; background: #c0704a; border-radius: 6px; transition: width 0.4s; }
+
+  /* Человечек воды */
+  .water-figure { display: flex; flex-direction: column; align-items: center; margin: 10px 0; }
+  .water-body {
+    position: relative; width: 90px; height: 160px; border: 3px solid #a85a38;
+    border-radius: 45px 45px 30px 30px; overflow: hidden; background: #f5ede6;
+  }
+  .water-head {
+    position: absolute; top: -32px; left: 50%; transform: translateX(-50%);
+    width: 44px; height: 44px; border: 3px solid #a85a38; border-radius: 50%;
+    background: #fdf6f0;
+  }
+  .water-fill {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, #7cc4e8, #4a9fd4);
+    transition: height 0.5s ease; border-radius: 0 0 27px 27px;
+  }
+  .water-wave {
+    position: absolute; top: -8px; left: 0; right: 0; height: 16px;
+    background: #7cc4e8; border-radius: 50%; opacity: 0.7;
+  }
+  .water-amount {
+    font-size: 1.2em; font-weight: 700; color: #4a9fd4; margin-top: 8px;
+  }
+  .water-goal { font-size: 0.8em; color: #999; }
+
+  /* Вода: список */
+  .water-list { display: flex; flex-direction: column; gap: 6px; }
+  .water-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; background: #f8f3ee; border-radius: 10px; font-size: 0.88em;
+  }
+  .water-item .w-time { color: #bbb; font-size: 0.85em; }
+  .water-item .w-type { color: #7a5c4a; font-weight: 600; }
+  .water-item .w-amount { color: #4a9fd4; font-weight: 700; }
+  .water-item .w-del { background: transparent; border: none; color: #ddd; cursor: pointer; font-size: 1.1em; }
+
+  /* Записи еды */
+  .entry {
+    background: #fff; border-radius: 12px; padding: 13px; margin-bottom: 10px;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.05); border-left: 4px solid #c0704a; position: relative;
+  }
+  .entry.mindful { border-left-color: #5cb85c; }
+  .entry.emotional { border-left-color: #e05555; }
+  .entry.overfull { border-left-color: #f5a623; }
+  .entry .time { font-size: 0.75em; color: #bbb; margin-bottom: 4px; }
+  .entry .food { font-weight: 700; color: #7a5c4a; margin-bottom: 5px; }
+  .entry .feelings { white-space: pre-wrap; color: #555; font-size: 0.88em; line-height: 1.4; }
+  .entry .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 0.78em; }
+  .badge {
+    padding: 3px 8px; border-radius: 12px; background: #f0e6dd; color: #7a5c4a; font-weight: 600;
+  }
+  .badge.green { background: #e8f5e8; color: #4a8a4a; }
+  .badge.red { background: #fde8e8; color: #c05050; }
+  .badge.orange { background: #fef0d9; color: #c08030; }
+  .delete-btn {
+    position: absolute; top: 8px; right: 8px; background: transparent; color: #ddd;
+    border: none; font-size: 1.1em; cursor: pointer; padding: 4px 8px;
+  }
+  .empty { text-align: center; color: #bbb; padding: 24px; font-style: italic; font-size: 0.9em; }
+
+  /* Календарь */
+  .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-nav button { background: #f2e6dc; border: none; border-radius: 8px; padding: 6px 14px; cursor: pointer; color: #a85a38; font-weight: 700; }
+  .cal-title { font-weight: 700; color: #7a5c4a; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day { text-align: center; font-size: 0.7em; color: #bbb; padding: 4px 0; }
+  .cal-cell {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; font-size: 0.82em; color: #555; background: #faf6f2; cursor: pointer;
+  }
+  .cal-cell.today { border: 2px solid #c0704a; font-weight: 700; }
+  .cal-cell.has-data { background: #fdeede; color: #a85a38; font-weight: 600; }
+  .cal-cell.selected { background: #c0704a; color: #fff; }
+
+  /* Заметки */
+  .note {
+    background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 8px;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.05); position: relative;
+    border-left: 4px solid #f5a623;
+  }
+  .note .n-date { font-size: 0.72em; color: #bbb; margin-bottom: 4px; }
+  .note .n-text { white-space: pre-wrap; color: #555; font-size: 0.9em; line-height: 1.4; }
+
+  /* Напоминания */
+  .reminder-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .reminder-row input { margin-bottom: 0; flex: 1; }
+  .reminder-row input[type="time"] { flex: 0 0 110px; }
+  .reminder-row .rem-type { flex: 0 0 110px; margin-bottom: 0; padding: 11px; font-size: 0.9em; }
+  .rem-del { background: transparent; border: none; color: #ddd; cursor: pointer; font-size: 1.2em; padding: 0 6px; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #333; color: #fff; padding: 10px 20px; border-radius: 20px;
+    font-size: 0.85em; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1000;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <h1>🍽️ Осознанное питание</h1>
+  <p class="subtitle">Слушай своё тело · вода · аналитика</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('food')">🍴 Еда</button>
+    <button class="tab" onclick="showTab('water')">💧 Вода</button>
+    <button class="tab" onclick="showTab('analytics')">📊 Аналитика</button>
+    <button class="tab" onclick="showTab('calendar')">📅 Календарь</button>
+    <button class="tab" onclick="showTab('notes')">📝 Заметки</button>
+    <button class="tab" onclick="showTab('reminders')">⏰ Напоминания</button>
+  </div>
+
+  <!-- ========== ЕДА ========== -->
+  <div id="tab-food">
+    <div class="card">
+      <label>🍴 Что съела?</label>
+      <input type="text" id="foodInput" placeholder="Например: овсянка с ягодами" />
+
+      <label>Голод ДО еды (1 — почти нет, 5 — очень сильный)</label>
+      <div class="scale" id="hungerScale">
+        <button class="scale-btn" data-v="1">1</button>
+        <button class="scale-btn" data-v="2">2</button>
+        <button class="scale-btn" data-v="3">3</button>
+        <button class="scale-btn" data-v="4">4</button>
+        <button class="scale-btn" data-v="5">5</button>
+      </div>
+      <div class="scale-hint"><span>почти нет</span><span>очень сильный</span></div>
+
+      <label>Сытость ПОСЛЕ еды (1 — голодна, 5 — переела)</label>
+      <div class="scale" id="satietyScale">
+        <button class="scale-btn" data-v="1">1</button>
+        <button class="scale-btn" data-v="2">2</button>
+        <button class="scale-btn" data-v="3">3</button>
+        <button class="scale-btn" data-v="4">4</button>
+        <button class="scale-btn" data-v="5">5</button>
+      </div>
+      <div class="scale-hint"><span>голодна</span><span>переела</span></div>
+
+      <label>Что подтолкнуло к еде?</label>
+      <div class="chips" id="triggerChips">
+        <span class="chip" data-v="hunger">🍽️ Физиологический голод</span>
+        <span class="chip" data-v="stress">😰 Стресс</span>
+        <span class="chip" data-v="boredom">😴 Скука</span>
+        <span class="chip" data-v="habit">🔁 Привычка</span>
+        <span class="chip" data-v="time">🕐 «Просто время обеда»</span>
+        <span class="chip" data-v="tired">🥱 Усталость</span>
+        <span class="chip" data-v="social">👥 За компанию</span>
+        <span class="chip" data-v="craving">😋 Желание вкусного</span>
+      </div>
+
+      <label>Ощущения (необязательно)</label>
+      <textarea id="feelingsInput" placeholder="Как ты себя чувствуешь после еды?"></textarea>
+
+      <button class="primary" onclick="addFoodEntry()">Сохранить приём пищи</button>
+    </div>
+
+    <div class="section-title">📖 Последние записи</div>
+    <div id="foodEntries"></div>
+  </div>
+
+  <!-- ========== ВОДА ========== -->
+  <div id="tab-water" style="display:none;">
+    <div class="card">
+      <div class="water-figure">
+        <div class="water-body">
+          <div class="water-head"></div>
+          <div class="water-fill" id="waterFill" style="height:0%;">
+            <div class="water-wave"></div>
+          </div>
+        </div>
+        <div class="water-amount" id="waterAmount">0 / 1600 мл</div>
+        <div class="water-goal">Цель: 1600 мл в день</div>
+      </div>
+
+      <label>Что пила?</label>
+      <select id="waterType">
+        <option value="Вода">💧 Вода</option>
+        <option value="Чай">🍵 Чай</option>
+        <option value="Кофе">☕ Кофе</option>
+        <option value="Сок">🧃 Сок</option>
+        <option value="Молоко">🥛 Молоко</option>
+        <option value="Морс">🫐 Морс</option>
+        <option value="Газировка">🥤 Газировка</option>
+        <option value="Другое">🍶 Другое</option>
+      </select>
+
+      <label>Объём (мл)</label>
+      <input type="number" id="waterVolume" placeholder="Например: 200" min="10" max="2000" />
+
+      <button class="primary" onclick="addWater()">Добавить</button>
+    </div>
+
+    <div class="section-title">💧 Сегодня выпито</div>
+    <div class="water-list" id="waterList"></div>
+  </div>
+
+  <!-- ========== АНАЛИТИКА ========== -->
+  <div id="tab-analytics" style="display:none;">
+    <div id="analyticsContent"></div>
+  </div>
+
+  <!-- ========== КАЛЕНДАРЬ ========== -->
+  <div id="tab-calendar" style="display:none;">
+    <div class="card">
+      <div class="cal-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <span class="cal-title" id="calTitle"></span>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div id="calDayDetails"></div>
+  </div>
+
+  <!-- ========== ЗАМЕТКИ ========== -->
+  <div id="tab-notes" style="display:none;">
+    <div class="card">
+      <label>Новая заметка</label>
+      <textarea id="noteInput" placeholder="Свободные мысли, наблюдения, планы..."></textarea>
+      <button class="primary" onclick="addNote()">Сохранить заметку</button>
+    </div>
+    <div class="section-title">📝 Мои заметки</div>
+    <div id="notesList"></div>
+  </div>
+
+  <!-- ========== НАПОМИНАНИЯ ========== -->
+  <div id="tab-reminders" style="display:none;">
+    <div class="card">
+      <label>Добавить напоминание</label>
+      <div class="reminder-row">
+        <input type="time" id="remTime" value="09:00" />
+        <select id="remType" class="rem-type">
+          <option value="water">💧 Вода</option>
+          <option value="food">🍴 Еда</option>
+          <option value="note">📝 Заметка</option>
+        </select>
+        <button class="secondary" onclick="addReminder()">+</button>
+      </div>
+      <div style="font-size:0.78em; color:#999; margin-top:8px;">
+        Напоминания работают, пока приложение открыто. Для фоновых уведомлений нужно разрешение браузера.
+      </div>
+    </div>
+    <div class="section-title">⏰ Мои напоминания</div>
+    <div id="remindersList"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // ================== ХРАНИЛИЩЕ ==================
+  const KEYS = {
+    food: 'odFoodEntries',
+    water: 'odWaterEntries',
+    notes: 'odNotes',
+    reminders: 'odReminders'
+  };
+  const WATER_GOAL = 1600;
+
+  function load(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || []; }
+    catch (e) { return []; }
+  }
+  function save(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function dateStr(iso) {
+    const d = new Date(iso);
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function formatTime(iso) {
+    return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ================== ВКЛАДКИ ==================
+  function showTab(name) {
+    ['food','water','analytics','calendar','notes','reminders'].forEach(t => {
+      document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
+    });
+    document.querySelectorAll('.tab').forEach((b, i) => {
+      const names = ['food','water','analytics','calendar','notes','reminders'];
+      b.classList.toggle('active', names[i] === name);
+    });
+    if (name === 'analytics') renderAnalytics();
+    if (name === 'calendar') renderCalendar();
+    if (name === 'water') renderWater();
+    if (name === 'food') renderFoodEntries();
+    if (name === 'notes') renderNotes();
+    if (name === 'reminders') renderReminders();
+  }
+
+  // ================== ЕДА ==================
+  let hungerVal = 0, satietyVal = 0;
+  let selectedTriggers = new Set();
+
+  document.querySelectorAll('#hungerScale .scale-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      hungerVal = parseInt(b.dataset.v);
+      document.querySelectorAll('#hungerScale .scale-btn').forEach(x =>
+        x.classList.toggle('active', parseInt(x.dataset.v) <= hungerVal));
+    });
+  });
+  document.querySelectorAll('#satietyScale .scale-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      satietyVal = parseInt(b.dataset.v);
+      document.querySelectorAll('#satietyScale .scale-btn').forEach(x =>
+        x.classList.toggle('active', parseInt(x.dataset.v) <= satietyVal));
+    });
+  });
+  document.querySelectorAll('#triggerChips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      const v = c.dataset.v;
+      if (selectedTriggers.has(v)) { selectedTriggers.delete(v); c.classList.remove('active'); }
+      else { selectedTriggers.add(v); c.classList.add('active'); }
+    });
+  });
+
+  function addFoodEntry() {
+    const food = document.getElementById('foodInput').value.trim();
+    const feelings = document.getElementById('feelingsInput').value.trim();
+    if (!food) { showToast('Напиши, что съела 🙂'); return; }
+    if (!hungerVal) { showToast('Оцени голод до еды'); return; }
+    if (!satietyVal) { showToast('Оцени сытость после еды'); return; }
+    if (selectedTriggers.size === 0) { showToast('Выбери, что подтолкнуло к еде'); return; }
+
+    const entries = load(KEYS.food);
+    entries.push({
+      id: Date.now().toString(),
+      date: new Date().toISOString(),
+      food, feelings,
+      hunger: hungerVal,
+      satiety: satietyVal,
+      triggers: Array.from(selectedTriggers)
+    });
+    save(KEYS.food, entries);
+
+    document.getElementById('foodInput').value = '';
+    document.getElementById('feelingsInput').value = '';
+    hungerVal = 0; satietyVal = 0; selectedTriggers.clear();
+    document.querySelectorAll('.scale-btn').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('#triggerChips .chip').forEach(c => c.classList.remove('active'));
+    showToast('Запись сохранена ✅');
+    renderFoodEntries();
+  }
+
+  function isMindful(e) {
+    // Осознанный = голод ≥ 3 и есть физиологический голод в триггерах
+    return e.hunger >= 3 && e.triggers.includes('hunger');
+  }
+  function isOverfull(e) {
+    // Переедание = сытость 5
+    return e.satiety >= 5;
+  }
+  function isEatingWithoutHunger(e) {
+    // Еда без голода = голод 1-2 и нет физиологического голода
+    return e.hunger <= 2 && !e.triggers.includes('hunger');
+  }
+
+  function renderFoodEntries() {
+    const entries = load(KEYS.food);
+    const container = document.getElementById('foodEntries');
+    if (entries.length === 0) {
+      container.innerHTML = '<div class="empty">Пока нет записей о еде</div>';
+      return;
+    }
+    const sorted = entries.slice().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 30);
+    container.innerHTML = sorted.map(e => {
+      let cls = '';
+      if (isMindful(e)) cls = 'mindful';
+      else if (isOverfull(e)) cls = 'overfull';
+      else if (isEatingWithoutHunger(e)) cls = 'emotional';
+      const triggers = e.triggers.map(t => {
+        const map = { hunger:'🍽️ Голод', stress:'😰 Стресс', boredom:'😴 Скука', habit:'🔁 Привычка',
+          time:'🕐 Время', tired:'🥱 Усталость', social:'👥 Компания', craving:'😋 Желание' };
+        return map[t] || t;
+      });
+      const badges = [];
+      if (isMindful(e)) badges.push('<span class="badge green">✓ Осознанно</span>');
+      if (isOverfull(e)) badges.push('<span class="badge orange">⚠️ Переедание</span>');
+      if (isEatingWithoutHunger(e)) badges.push('<span class="badge red">✗ Без голода</span>');
+      return `
+        <div class="entry ${cls}">
+          <button class="delete-btn" onclick="deleteFood('${e.id}')">✕</button>
+          <div class="time">${formatTime(e.date)}</div>
+          <div class="food">🍴 ${escapeHtml(e.food)}</div>
+          ${e.feelings ? `<div class="feelings">${escapeHtml(e.feelings)}</div>` : ''}
+          <div class="meta">
+            <span class="badge">Голод: ${e.hunger}/5</span>
+            <span class="badge">Сытость: ${e.satiety}/5</span>
+            ${triggers.map(t => `<span class="badge">${t}</span>`).join('')}
+            ${badges.join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function deleteFood(id) {
+    if (!confirm('Удалить запись?')) return;
+    let entries = load(KEYS.food).filter(e => e.id !== id);
+    save(KEYS.food, entries);
+    renderFoodEntries();
+  }
+
+  // ================== ВОДА ==================
+  function todayWaterEntries() {
+    return load(KEYS.water).filter(w => dateStr(w.date) === todayStr());
+  }
+
+  function renderWater() {
+    const todays = todayWaterEntries();
+    const total = todays.reduce((s, w) => s + w.volume, 0);
+    const pct = Math.min(100, Math.round(total / WATER_GOAL * 100));
+    document.getElementById('waterFill').style.height = pct + '%';
+    document.getElementById('waterAmount').textContent = `${total} / ${WATER_GOAL} мл`;
+    document.getElementById('waterAmount').style.color = total >= WATER_GOAL ? '#4a8a4a' : '#4a9fd4';
+
+    const list = document.getElementById('waterList');
+    if (todays.length === 0) {
+      list.innerHTML = '<div class="empty">Сегодня ещё не пила — добавь первый стакан 💧</div>';
+      return;
+    }
+    list.innerHTML = todays.slice().reverse().map(w => `
+      <div class="water-item">
+        <div>
+          <span class="w-time">${formatTime(w.date)}</span>
+          <span class="w-type">${escapeHtml(w.type)}</span>
+        </div>
+        <div>
+          <span class="w-amount">${w.volume} мл</span>
+          <button class="w-del" onclick="deleteWater('${w.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addWater() {
+    const type = document.getElementById('waterType').value;
+    const volume = parseInt(document.getElementById('waterVolume').value);
+    if (!volume || volume < 10) { showToast('Укажи объём (мл)'); return; }
+    const entries = load(KEYS.water);
+    entries.push({ id: Date.now().toString(), date: new Date().toISOString(), type, volume });
+    save(KEYS.water, entries);
+    document.getElementById('waterVolume').value = '';
+    showToast('Добавлено 💧');
+    renderWater();
+  }
+
+  function deleteWater(id) {
+    let entries = load(KEYS.water).filter(w => w.id !== id);
+    save(KEYS.water, entries);
+    renderWater();
+  }
+
+  // ================== АНАЛИТИКА ==================
+  function renderAnalytics() {
+    const food = load(KEYS.food);
+    const water = load(KEYS.water);
+    const container = document.getElementById('analyticsContent');
+
+    if (food.length === 0) {
+      container.innerHTML = '<div class="empty">Пока нет данных для аналитики. Добавь несколько приёмов пищи 🍴</div>';
+      return;
+    }
+
+    const mindful = food.filter(isMindful).length;
+    const overfull = food.filter(isOverfull).length;
+    const noHunger = food.filter(isEatingWithoutHunger).length;
+    const mindfulPct = Math.round(mindful / food.length * 100);
+
+    // Динамика по дням (за последние 7 дней)
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      const dayFood = food.filter(e => dateStr(e.date) === ds);
+      last7.push({ date: ds, label: d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }), count: dayFood.length, mindful: dayFood.filter(isMindful).length });
+    }
+
+    // Триггеры
+    const triggerCounts = {};
+    food.forEach(e => e.triggers.forEach(t => { triggerCounts[t] = (triggerCounts[t] || 0) + 1; }));
+    const triggerLabels = { hunger:'🍽️ Голод', stress:'😰 Стресс', boredom:'😴 Скука', habit:'🔁 Привычка',
+      time:'🕐 Время', tired:'🥱 Усталость', social:'👥 Компания', craving:'😋 Желание' };
+    const sortedTriggers = Object.entries(triggerCounts).sort((a,b) => b[1]-a[1]);
+
+    // По дням недели
+    const weekdays = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+    const byWeekday = { Вс:0, Пн:0, Вт:0, Ср:0, Чт:0, Пт:0, Сб:0 };
+    const byWeekdayMindful = { Вс:0, Пн:0, Вт:0, Ср:0, Чт:0, Пт:0, Сб:0 };
+    food.forEach(e => {
+      const wd = weekdays[new Date(e.date).getDay()];
+      byWeekday[wd]++;
+      if (isMindful(e)) byWeekdayMindful[wd]++;
+    });
+
+    // Время суток
+    const hours = { 'Утро (6-12)':0, 'День (12-18)':0, 'Вечер (18-24)':0, 'Ночь (0-6)':0 };
+    const hoursMindful = { 'Утро (6-12)':0, 'День (12-18)':0, 'Вечер (18-24)':0, 'Ночь (0-6)':0 };
+    food.forEach(e => {
+      const h = new Date(e.date).getHours();
+      let k = h >= 6 && h < 12 ? 'Утро (6-12)' : h >= 12 && h < 18 ? 'День (12-18)' : h >= 18 ? 'Вечер (18-24)' : 'Ночь (0-6)';
+      hours[k]++;
+      if (isMindful(e)) hoursMindful[k]++;
+    });
+
+    // Вода за 7 дней
+    const waterLast7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      const dayWater = water.filter(w => dateStr(w.date) === ds).reduce((s,w) => s + w.volume, 0);
+      waterLast7.push({ label: d.toLocaleDateString('ru-RU', { day:'numeric', month:'short' }), amount: dayWater });
+    }
+    const avgWater = Math.round(waterLast7.reduce((s,w) => s + w.amount, 0) / 7);
+
+    container.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-value">${mindfulPct}%</div>
+          <div class="stat-label">осознанных приёмов</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">${food.length}</div>
+          <div class="stat-label">всего приёмов</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">${overfull}</div>
+          <div class="stat-label">перееданий</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">${noHunger}</div>
+          <div class="stat-label">без голода</div>
+        </div>
+      </div>
+
+      <div class="analytics-block">
+        <h3>🎯 Доля осознанных приёмов пищи</h3>
+        <div class="progress-bar"><div class="progress-fill" style="width:${mindfulPct}%"></div></div>
+        <p>${mindful} из ${food.length} приёмов пищи были из-за реального физиологического голода. ${mindfulPct >= 70 ? 'Отличный показатель! Ты хорошо слышишь тело.' : mindfulPct >= 40 ? 'Уже неплохо, но есть куда расти.' : 'Стоит чаще спрашивать себя: «Я правда голодна?»'}</p>
+      </div>
+
+      <div class="analytics-block">
+        <h3>📅 Динамика за 7 дней</h3>
+        <p>Всего приёмов: ${last7.reduce((s,d) => s + d.count, 0)}, из них осознанных: ${last7.reduce((s,d) => s + d.mindful, 0)}.</p>
+        <div style="display:flex; gap:4px; align-items:flex-end; height:60px; margin-top:10px;">
+          ${last7.map(d => {
+            const h = d.count ? Math.max(8, Math.round(d.count / Math.max(...last7.map(x => x.count), 1) * 50)) : 4;
+            return `<div style="flex:1; text-align:center;">
+              <div style="height:${h}px; background:${d.mindful ? '#5cb85c' : '#e0d5cc'}; border-radius:4px 4px 0 0;" title="${d.label}: ${d.count}"></div>
+              <div style="font-size:0.6em; color:#bbb; margin-top:2px;">${d.label.split(' ')[0]}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="analytics-block">
+        <h3>🔍 Динамика триггеров</h3>
+        <p>Что чаще всего подталкивает к еде:</p>
+        <div style="margin-top:8px;">
+          ${sortedTriggers.map(([t, c]) => `
+            <div style="display:flex; justify-content:space-between; font-size:0.85em; margin-bottom:6px;">
+              <span>${triggerLabels[t] || t}</span>
+              <span style="font-weight:700; color:#c0704a;">${c}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="analytics-block">
+        <h3>📆 По дням недели</h3>
+        <p>Когда чаще всего ешь:</p>
+        <div style="display:flex; gap:4px; align-items:flex-end; height:70px; margin-top:10px;">
+          ${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => {
+            const max = Math.max(...Object.values(byWeekday), 1);
+            const h = byWeekday[d] ? Math.max(8, Math.round(byWeekday[d] / max * 60)) : 4;
+            return `<div style="flex:1; text-align:center;">
+              <div style="height:${h}px; background:${byWeekday[d] && byWeekdayMindful[d] === byWeekday[d] ? '#5cb85c' : '#c0704a'}; border-radius:4px 4px 0 0; opacity:${byWeekday[d] ? 1 : 0.3};" title="${byWeekday[d]}"></div>
+              <div style="font-size:0.65em; color:#bbb; margin-top:2px;">${d}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <p style="margin-top:8px; font-size:0.8em; color:#999;">Зелёный — все приёмы в этот день были осознанными.</p>
+      </div>
+
+      <div class="analytics-block">
+        <h3>🕐 Тренды по времени суток</h3>
+        <p>Распределение приёмов пищи:</p>
+        <div style="margin-top:8px;">
+          ${Object.entries(hours).map(([k, c]) => {
+            const pct = food.length ? Math.round(c / food.length * 100) : 0;
+            const mindfulPctH = c ? Math.round(hoursMindful[k] / c * 100) : 0;
+            return `<div style="font-size:0.82em; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between;">
+                <span>${k}</span><span>${c} приёмов (${mindfulPctH}% осозн.)</span>
+              </div>
+              <div class="progress-bar" style="height:6px; margin:3px 0;">
+                <div class="progress-fill" style="width:${pct}%; background:${mindfulPctH >= 70 ? '#5cb85c' : '#c0704a'};"></div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="analytics-block">
+        <h3>🍽️ Уровень голода и сытости</h3>
+        <p>Средний голод до еды: <b>${(food.reduce((s,e) => s + e.hunger, 0) / food.length).toFixed(1)}</b> / 5</p>
+        <p>Средняя сытость после: <b>${(food.reduce((s,e) => s + e.satiety, 0) / food.length).toFixed(1)}</b> / 5</p>
+        <p style="margin-top:6px; font-size:0.82em; color:#888;">
+          ${(food.reduce((s,e) => s + e.satiety, 0) / food.length) > 4 ? 'Ты часто доходишь до сильной сытости — возможно, стоит замедлиться и делать паузы во время еды.' : 'Твой уровень сытости в комфортном диапазоне.'}
+        </p>
+      </div>
+
+      <div class="analytics-block">
+        <h3>⚠️ Эпизоды переедания и еды без голода</h3>
+        <p>Перееданий: <b>${overfull}</b> · Еды без голода: <b>${noHunger}</b></p>
+        ${overfull + noHunger > 0 ? `
+        <p style="margin-top:6px; font-size:0.82em; color:#888;">
+          Обрати внимание: ${overfull > noHunger ? 'переедания случаются чаще — попробуй уменьшить порции и есть медленнее.' : 'еда без голода случается чаще — попробуй спрашивать себя «Я правда голодна?» перед едой.'}
+        </p>` : '<p style="margin-top:6px; font-size:0.82em; color:#4a8a4a;">Отлично — таких эпизодов нет! 🎉</p>'}
+      </div>
+
+      <div class="analytics-block">
+        <h3>💧 Водный баланс (за 7 дней)</h3>
+        <p>Средний объём: <b>${avgWater}</b> мл/день из ${WATER_GOAL} мл.</p>
+        <div style="display:flex; gap:4px; align-items:flex-end; height:60px; margin-top:10px;">
+          ${waterLast7.map(d => {
+            const h = Math.min(60, Math.round(d.amount / WATER_GOAL * 60));
+            return `<div style="flex:1; text-align:center;">
+              <div style="height:${Math.max(4, h)}px; background:${d.amount >= WATER_GOAL ? '#4a8a4a' : '#7cc4e8'}; border-radius:4px 4px 0 0;" title="${d.label}: ${d.amount} мл"></div>
+              <div style="font-size:0.6em; color:#bbb; margin-top:2px;">${d.label.split(' ')[0]}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <p style="margin-top:8px; font-size:0.82em; color:#888;">
+          ${avgWater >= WATER_GOAL ? 'Ты хорошо пьёшь воду! 💧' : avgWater >= WATER_GOAL * 0.7 ? 'Почти у цели — добавь ещё пару стаканов в день.' : 'Питьевой режим стоит улучшить — попробуй ставить напоминания.'}
+        </p>
+      </div>
+    `;
+  }
+
+  // ================== КАЛЕНДАРЬ ==================
+  let calYear, calMonth;
+  function renderCalendar() {
+    if (calYear === undefined) {
+      const d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth();
+    }
+    const title = new Date(calYear, calMonth).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    document.getElementById('calTitle').textContent = title;
+
+    const grid = document.getElementById('calGrid');
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const startOffset = (firstDay + 6) % 7; // Пн = 0
+
+    let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<div class="cal-day">${d}</div>`).join('');
+    for (let i = 0; i < startOffset; i++) html += '<div></div>';
+
+    const food = load(KEYS.food);
+    const water = load(KEYS.water);
+    const today = todayStr();
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const hasFood = food.some(e => dateStr(e.date) === ds);
+      const hasWater = water.some(w => dateStr(w.date) === ds);
+      const cls = ['cal-cell'];
+      if (ds === today) cls.push('today');
+      if (hasFood || hasWater) cls.push('has-data');
+      html += `<div class="${cls.join(' ')}" onclick="selectCalDay('${ds}')">${d}</div>`;
+    }
+    grid.innerHTML = html;
+    document.getElementById('calDayDetails').innerHTML = '';
+  }
+
+  function changeMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  }
+
+  function selectCalDay(ds) {
+    const food = load(KEYS.food).filter(e => dateStr(e.date) === ds);
+    const water = load(KEYS.water).filter(w => dateStr(w.date) === ds);
+    const totalWater = water.reduce((s,w) => s + w.volume, 0);
+    const details = document.getElementById('calDayDetails');
+    details.innerHTML = `
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">📅 ${ds}</div>
+        <p style="font-size:0.9em; color:#666;">🍴 Приёмов пищи: <b>${food.length}</b>${food.length ? ` · осознанных: <b>${food.filter(isMindful).length}</b>` : ''}</p>
+        <p style="font-size:0.9em; color:#666;">💧 Выпито: <b>${totalWater} мл</b></p>
+        ${food.map(e => `<div style="font-size:0.85em; color:#7a5c4a; margin-top:6px; padding-left:8px; border-left:3px solid #c0704a;">${escapeHtml(e.food)} — ${formatTime(e.date)}</div>`).join('')}
+      </div>`;
+  }
+
+  // ================== ЗАМЕТКИ ==================
+  function addNote() {
+    const text = document.getElementById('noteInput').value.trim();
+    if (!text) { showToast('Напиши что-нибудь'); return; }
+    const notes = load(KEYS.notes);
+    notes.push({ id: Date.now().toString(), date: new Date().toISOString(), text });
+    save(KEYS.notes, notes);
+    document.getElementById('noteInput').value = '';
+    showToast('Заметка сохранена 📝');
+    renderNotes();
+  }
+
+  function renderNotes() {
+    const notes = load(KEYS.notes);
+    const container = document.getElementById('notesList');
+    if (notes.length === 0) {
+      container.innerHTML = '<div class="empty">Пока нет заметок</div>';
+      return;
+    }
+    container.innerHTML = notes.slice().sort((a,b) => new Date(b.date) - new Date(a.date)).map(n => `
+      <div class="note">
+        <button class="delete-btn" onclick="deleteNote('${n.id}')">✕</button>
+        <div class="n-date">${new Date(n.date).toLocaleString('ru-RU', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' })}</div>
+        <div class="n-text">${escapeHtml(n.text)}</div>
+      </div>
+    `).join('');
+  }
+
+  function deleteNote(id) {
+    if (!confirm('Удалить заметку?')) return;
+    save(KEYS.notes, load(KEYS.notes).filter(n => n.id !== id));
+    renderNotes();
+  }
+
+  // ================== НАПОМИНАНИЯ ==================
+  function addReminder() {
+    const time = document.getElementById('remTime').value;
+    const type = document.getElementById('remType').value;
+    if (!time) { showToast('Укажи время'); return; }
+    const reminders = load(KEYS.reminders);
+    reminders.push({ id: Date.now().toString(), time, type, lastFired: '' });
+    save(KEYS.reminders, reminders);
+    showToast('Напоминание добавлено ⏰');
+    renderReminders();
+  }
+
+  function renderReminders() {
+    const reminders = load(KEYS.reminders);
+    const container = document.getElementById('remindersList');
+    if (reminders.length === 0) {
+      container.innerHTML = '<div class="empty">Нет напоминаний</div>';
+      return;
+    }
+    const labels = { water: '💧 Вода', food: '🍴 Еда', note: '📝 Заметка' };
+    container.innerHTML = reminders.map(r => `
+      <div class="water-item">
+        <div>
+          <span class="w-time">${r.time}</span>
+          <span class="w-type">${labels[r.type] || r.type}</span>
+        </div>
+        <button class="w-del" onclick="deleteReminder('${r.id}')">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function deleteReminder(id) {
+    save(KEYS.reminders, load(KEYS.reminders).filter(r => r.id !== id));
+    renderReminders();
+  }
+
+  // Проверка напоминаний каждые 30 секунд
+  setInterval(() => {
+    const reminders = load(KEYS.reminders);
+    const now = new Date();
+    const nowTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    const today = todayStr();
+    let changed = false;
+    reminders.forEach(r => {
+      if (r.time === nowTime && r.lastFired !== today) {
+        r.lastFired = today;
+        changed = true;
+        const labels = { water: '💧 Пора выпить воды!', food: '🍴 Время приёма пищи', note: '📝 Не забудь сделать заметку' };
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('Осознанное питание', { body: labels[r.type] || 'Напоминание' });
+        } else {
+          showToast(labels[r.type] || 'Напоминание');
+        }
+      }
+    });
+    if (changed) save(KEYS.reminders, reminders);
+  }, 30000);
+
+  // Запрос разрешения на уведомления
+  if ('Notification' in window && Notification.permission === 'default') {
+    setTimeout(() => Notification.requestPermission(), 3000);
+  }
+
+  // ================== СТАРТ ==================
+  renderFoodEntries();
+  renderWater();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
