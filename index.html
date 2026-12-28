@@ -74,9 +74,7 @@
     width: 44px; height: 44px; font-size: 1.2em; cursor: pointer; color: var(--accent);
     flex-shrink: 0; display: flex; align-items: center; justify-content: center;
   }
-  .page-header {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-top: 6px;
-  }
+  .page-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-top: 6px; }
   .page-title { flex: 1; font-size: 1.15em; font-weight: 700; color: var(--accent); }
   .layer-buttons { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; width: 100%; }
   .layer-btn {
@@ -156,8 +154,6 @@
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .modal-head h3 { margin: 0; color: var(--accent); font-size: 1.1em; }
   .modal-close { background: transparent; border: none; font-size: 1.4em; color: var(--muted); cursor: pointer; padding: 4px 10px; }
-  .day-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-  .day-jump button { background: var(--chip-bg); border: none; border-radius: 12px; padding: 9px 12px; font-size: 0.85em; color: var(--accent-dark); font-weight: 600; cursor: pointer; }
   .day-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   .day-quick button {
     border: 1.5px solid var(--border); background: var(--input-bg); border-radius: 14px;
@@ -165,9 +161,13 @@
     font-weight: 600; flex: 1; min-width: 100px;
   }
   .day-quick button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .day-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
-  .day-section-title { font-size: 0.85em; font-weight: 700; color: var(--accent-dark); margin-bottom: 6px; }
-  .day-item { font-size: 0.85em; color: var(--text-soft); margin-bottom: 4px; padding-left: 8px; border-left: 3px solid var(--accent); }
+  .day-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--chip-bg); border-radius: 12px; padding: 12px 14px; margin-top: 10px;
+    cursor: pointer; font-size: 0.9em; color: var(--accent-dark); font-weight: 700;
+  }
+  .day-row .arrow { color: var(--muted); font-size: 1em; }
+  .day-sub { font-size: 0.85em; color: var(--text-soft); margin: 4px 0 0 8px; padding-left: 8px; border-left: 3px solid var(--accent); }
 
   .scale { display: flex; gap: 4px; margin-bottom: 12px; }
   .scale-btn { flex: 1; padding: 12px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--muted); font-weight: 700; cursor: pointer; font-size: 0.9em; min-height: 44px; }
@@ -258,7 +258,6 @@
   .arouse-toggle button { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--input-bg); cursor: pointer; font-weight: 600; color: var(--text-soft); }
   .arouse-toggle button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  /* Задачи и желания */
   .tt-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
   .tt-tab {
     flex: 1; max-width: 200px; padding: 10px 16px; border-radius: 22px;
@@ -558,8 +557,8 @@
     <input type="date" id="cycleDayDate" />
     <div class="sex-options" id="sexOptions">
       <button class="sex-opt" data-v="none">Без секса</button>
-      <button class="sex-opt" data-v="penetration">❤️ С проникновением</button>
-      <button class="sex-opt" data-v="no_penetration">💗 Без проникновения</button>
+      <button class="sex-opt" data-v="penetration">❤️ Секс</button>
+      <button class="sex-opt" data-v="no_penetration">💗 Мастурбация</button>
     </div>
     <label>Возбуждение</label>
     <div class="arouse-toggle" id="arouseToggle">
@@ -599,12 +598,10 @@
     <div class="page-title">📋 Задачи и желания</div>
     <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
   </div>
-
   <div class="tt-tabs">
     <button class="tt-tab active" id="ttTabTask" onclick="switchTT('task')">Задачи</button>
     <button class="tt-tab" id="ttTabWish" onclick="switchTT('wish')">Желания</button>
   </div>
-
   <div class="card">
     <div class="tt-add-row">
       <input type="text" id="ttInput" placeholder="Что добавить?" />
@@ -614,11 +611,9 @@
       <input type="checkbox" id="ttPriority" style="width:auto; margin:0;" /> Приоритетное
     </label>
   </div>
-
   <div class="tt-list" id="ttList"></div>
-
   <div class="tt-archive-box">
-    <div class="section-title">📦 Архив (завершённые в прошлых месяцах)</div>
+    <div class="section-title">📦 Архив</div>
     <div id="ttArchive"></div>
   </div>
 </div>
@@ -922,52 +917,45 @@ function openDay(ds) {
 
   let html = `<div class="day-quick">
     <button class="${cd && cd.period ? 'active' : ''}" onclick="quickPeriod('${ds}')">🌸 Месячные</button>
-    <button class="${cd && cd.sex === 'penetration' ? 'active' : ''}" onclick="quickSex('${ds}','penetration')">❤️ С проникн.</button>
-    <button class="${cd && cd.sex === 'no_penetration' ? 'active' : ''}" onclick="quickSex('${ds}','no_penetration')">💗 Без проникн.</button>
+    <button class="${cd && cd.sex === 'penetration' ? 'active' : ''}" onclick="quickSex('${ds}','penetration')">❤️ Секс</button>
+    <button class="${cd && cd.sex === 'no_penetration' ? 'active' : ''}" onclick="quickSex('${ds}','no_penetration')">💗 Мастурбация</button>
   </div>`;
 
-  html += `<div class="day-jump">
-    <button onclick="closeDayModal();showTab('food')">🍴 Еда</button>
-    <button onclick="closeDayModal();showTab('water')">💧 Вода</button>
-    <button onclick="closeDayModal();showTab('mood')">😊 Настроение</button>
-    <button onclick="closeDayModal();showTab('habits')">🎯 Привычки</button>
-    <button onclick="closeDayModal();showTab('cycle')">🌸 Цикл</button>
+  html += `<div class="day-row" onclick="closeDayModal();showTab('food')">
+    <span>🍴 Еда (${food.length})</span><span class="arrow">›</span>
   </div>`;
+  if (food.length) food.forEach(e => html += `<div class="day-sub">${formatTime(e.date)} · ${escapeHtml(e.food)} · голод ${e.hunger}/5, сытость ${e.satiety}/5</div>`);
 
-  html += `<div class="day-section"><div class="day-section-title">🍴 Еда (${food.length})</div>`;
-  if (food.length) food.forEach(e => html += `<div class="day-item">${formatTime(e.date)} · ${escapeHtml(e.food)} · голод ${e.hunger}/5, сытость ${e.satiety}/5</div>`);
-  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет записей</div>`;
-  html += `</div>`;
+  html += `<div class="day-row" onclick="closeDayModal();showTab('water')">
+    <span>💧 Вода (${totalWater} мл)</span><span class="arrow">›</span>
+  </div>`;
+  if (water.length) water.forEach(w => html += `<div class="day-sub">${formatTime(w.date)} · ${escapeHtml(w.type)} · ${w.volume} мл${w.alcohol?' 🍷':''}</div>`);
 
-  html += `<div class="day-section"><div class="day-section-title">💧 Вода (${totalWater} мл)</div>`;
-  if (water.length) water.forEach(w => html += `<div class="day-item">${formatTime(w.date)} · ${escapeHtml(w.type)} · ${w.volume} мл${w.alcohol?' 🍷':''}</div>`);
-  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет записей</div>`;
-  html += `</div>`;
-
-  html += `<div class="day-section"><div class="day-section-title">😊 Настроение</div>`;
+  html += `<div class="day-row" onclick="closeDayModal();showTab('mood')">
+    <span>😊 Настроение (${mood.length})</span><span class="arrow">›</span>
+  </div>`;
   if (mood.length) mood.forEach(m => {
     const emo = ['😞','😕','😐','🙂','😄'][m.value-1];
-    html += `<div class="day-item">${m.timeOfDay} · ${emo}${m.reasons && m.reasons.length ? ' · ' + m.reasons.join(', ') : ''}${m.note ? ' — ' + escapeHtml(m.note) : ''}</div>`;
+    html += `<div class="day-sub">${m.timeOfDay} · ${emo}${m.reasons && m.reasons.length ? ' · ' + m.reasons.join(', ') : ''}${m.note ? ' — ' + escapeHtml(m.note) : ''}</div>`;
   });
-  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет отметок</div>`;
-  html += `</div>`;
 
-  html += `<div class="day-section"><div class="day-section-title">🎯 Привычки</div>`;
+  html += `<div class="day-row" onclick="closeDayModal();showTab('habits')">
+    <span>🎯 Привычки (${habits.length})</span><span class="arrow">›</span>
+  </div>`;
   if (habits.length) habits.forEach(h => {
     const st = (habitLog[h.id] || {})[ds];
-    html += `<div class="day-item">${escapeHtml(h.name)} — ${st === 'done' ? '✓ выполнено' : st === 'missed' ? 'пропуск' : 'не отмечено'}</div>`;
+    html += `<div class="day-sub">${escapeHtml(h.name)} — ${st === 'done' ? '✓ выполнено' : st === 'missed' ? 'пропуск' : 'не отмечено'}</div>`;
   });
-  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет активных привычек</div>`;
-  html += `</div>`;
 
+  html += `<div class="day-row" onclick="closeDayModal();showTab('cycle')">
+    <span>🌸 Цикл</span><span class="arrow">›</span>
+  </div>`;
   if (cd) {
-    html += `<div class="day-section"><div class="day-section-title">🌸 Цикл</div>`;
-    if (cd.period) html += `<div class="day-item">Месячные</div>`;
-    if (cd.sex && cd.sex !== 'none') html += `<div class="day-item">${cd.sex === 'penetration' ? '❤️ С проникновением' : '💗 Без проникновения'}</div>`;
-    if (cd.arousal === 'yes') html += `<div class="day-item">Возбуждение${cd.arousalLevel ? ': ' + cd.arousalLevel + '/5' : ''}</div>`;
-    if (cd.symptoms && cd.symptoms.length) html += `<div class="day-item">Симптомы: ${cd.symptoms.join(', ')}</div>`;
-    if (cd.note) html += `<div class="day-item">${escapeHtml(cd.note)}</div>`;
-    html += `</div>`;
+    if (cd.period) html += `<div class="day-sub">Месячные</div>`;
+    if (cd.sex && cd.sex !== 'none') html += `<div class="day-sub">${cd.sex === 'penetration' ? '❤️ Секс' : '💗 Мастурбация'}</div>`;
+    if (cd.arousal === 'yes') html += `<div class="day-sub">Возбуждение${cd.arousalLevel ? ': ' + cd.arousalLevel + '/5' : ''}</div>`;
+    if (cd.symptoms && cd.symptoms.length) html += `<div class="day-sub">Симптомы: ${cd.symptoms.join(', ')}</div>`;
+    if (cd.note) html += `<div class="day-sub">${escapeHtml(cd.note)}</div>`;
   }
 
   document.getElementById('dayModalBody').innerHTML = html;
@@ -1100,8 +1088,21 @@ function pickTemplate(name) { document.getElementById('foodInput').value = name;
 
 // ===== ВОДА =====
 let selectedVolume = 0;
+function normalizeDrinks(list) {
+  const res = [];
+  list.forEach(item => {
+    if (typeof item === 'string') res.push(item);
+    else if (item && typeof item === 'object') {
+      if (typeof item.name === 'string') res.push(item.name);
+      else if (typeof item.title === 'string') res.push(item.title);
+    }
+  });
+  return res;
+}
 function renderDrinksSelect() {
-  const custom = load(KEYS.drinks);
+  const raw = load(KEYS.drinks);
+  let custom = normalizeDrinks(raw);
+  if (raw.length && custom.length !== raw.length) { save(KEYS.drinks, custom); }
   const list = custom.length ? custom : DEFAULT_DRINKS;
   const sel = document.getElementById('waterType');
   const prev = sel.value;
@@ -1111,7 +1112,7 @@ function renderDrinksSelect() {
 function addDrinkPrompt() {
   const name = prompt('Название напитка (например: Глинтвейн, Вино, Какао):');
   if (!name) return;
-  const custom = load(KEYS.drinks);
+  const custom = normalizeDrinks(load(KEYS.drinks));
   if (!custom.includes(name)) { custom.push(name); save(KEYS.drinks, custom); }
   renderDrinksSelect();
   document.getElementById('waterType').value = name;
@@ -1119,7 +1120,7 @@ function addDrinkPrompt() {
 }
 function removeDrinkPrompt() {
   const name = document.getElementById('waterType').value;
-  let custom = load(KEYS.drinks);
+  let custom = normalizeDrinks(load(KEYS.drinks));
   if (!custom.includes(name)) { showToast('Стандартные напитки удалить нельзя'); return; }
   if (!confirm('Удалить напиток "' + name + '"?')) return;
   custom = custom.filter(d => d !== name);
@@ -1275,6 +1276,23 @@ function habitStreak(h, log) {
   }
   return streak;
 }
+function toggleHabit(habitId, date) {
+  const log = load(KEYS.habitLog);
+  if (!log[habitId]) log[habitId] = {};
+  const cur = log[habitId][date];
+  if (!cur) log[habitId][date] = 'done';
+  else if (cur === 'done') {
+    const reason = prompt('Причина пропуска (необязательно):', '');
+    log[habitId][date] = 'missed';
+    if (reason) {
+      const habits = load(KEYS.habits);
+      const h = habits.find(x => x.id === habitId);
+      if (h) { h.reason = reason; save(KEYS.habits, habits); }
+    }
+  } else { delete log[habitId][date]; }
+  save(KEYS.habitLog, log);
+  renderHabits();
+}
 function renderHabits() {
   const habits = load(KEYS.habits);
   const log = load(KEYS.habitLog);
@@ -1290,6 +1308,7 @@ function renderHabits() {
     const doneCount = dates.filter(d => (log[h.id] || {})[d] === 'done').length;
     const streak = habitStreak(h, log);
     const miniGoal = h.miniGoal || 0;
+    const todayState = (log[h.id] || {})[today];
     return `<div class="habit-card" style="border-left-color:${h.color};">
       <div class="habit-head">
         <span class="habit-name">${escapeHtml(h.name)}</span>
@@ -1309,8 +1328,9 @@ function renderHabits() {
         }).join('')}
       </div>
       <div class="habit-progress">Выполнено: ${doneCount}/${dates.length}${miniGoal ? ` · мини-цель: ${doneCount}/${miniGoal}` : ''}</div>
-      ${h.reason ? `<div class="reason-badge">Причина пропуска: ${escapeHtml(h.reason)}</div>` : ''}
+      ${todayState === 'missed' ? `<div class="reason-badge">Сегодня пропуск${h.reason ? ': ' + escapeHtml(h.reason) : ''}</div>` : ''}
       <div class="habit-actions">
+        <button class="secondary" onclick="toggleHabit('${h.id}','${today}')">${todayState === 'done' ? '✓ Сегодня выполнено' : 'Отметить сегодня'}</button>
         <button class="secondary" onclick="extendHabit('${h.id}')">Продлить</button>
         <button class="secondary" onclick="deleteHabit('${h.id}')">Удалить</button>
       </div>
@@ -1330,23 +1350,6 @@ function renderHabits() {
       </div>
     </div>`;
   }).join('');
-}
-function toggleHabit(habitId, date) {
-  const log = load(KEYS.habitLog);
-  if (!log[habitId]) log[habitId] = {};
-  const cur = log[habitId][date];
-  if (!cur) log[habitId][date] = 'done';
-  else if (cur === 'done') {
-    const reason = prompt('Причина пропуска (необязательно):', '');
-    log[habitId][date] = 'missed';
-    if (reason) {
-      const habits = load(KEYS.habits);
-      const h = habits.find(x => x.id === habitId);
-      if (h) { h.reason = reason; save(KEYS.habits, habits); }
-    }
-  } else { delete log[habitId][date]; }
-  save(KEYS.habitLog, log);
-  renderHabits();
 }
 function extendHabit(id) {
   const days = parseInt(prompt('Продлить на сколько дней?', '14'));
@@ -1426,7 +1429,7 @@ function renderCycle() {
   else el.innerHTML = all.slice(0, 20).map(d => `
     <div class="entry">
       <div class="time">${d.date}</div>
-      <div class="food">${d.period ? '🌸 Месячные' : ''} ${d.sex && d.sex !== 'none' ? (d.sex === 'penetration' ? '❤️' : '💗') : ''} ${d.arousal === 'yes' ? 'Возбуждение' + (d.arousalLevel ? ' ' + d.arousalLevel + '/5' : '') : ''}</div>
+      <div class="food">${d.period ? '🌸 Месячные' : ''} ${d.sex && d.sex !== 'none' ? (d.sex === 'penetration' ? '❤️ Секс' : '💗 Мастурбация') : ''} ${d.arousal === 'yes' ? 'Возбуждение' + (d.arousalLevel ? ' ' + d.arousalLevel + '/5' : '') : ''}</div>
       ${d.symptoms && d.symptoms.length ? `<div class="feelings">${d.symptoms.join(', ')}</div>` : ''}
       ${d.note ? `<div class="feelings">${escapeHtml(d.note)}</div>` : ''}
     </div>`).join('');
@@ -1781,7 +1784,7 @@ function renderAnalytics() {
 
     <div class="analytics-block">
       <h3>🌸 Цикл</h3>
-      <p>Дней с месячными: <b>${cyclePeriodDays}</b> · Отметок секса: <b>${cycleSexCount}</b></p>
+      <p>Дней с месячными: <b>${cyclePeriodDays}</b> · Отметок секса/мастурбации: <b>${cycleSexCount}</b></p>
     </div>
 
     <div class="analytics-block">
