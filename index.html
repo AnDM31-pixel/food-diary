@@ -8,21 +8,26 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Питание">
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Осознанное питание</title>
 <style>
   :root {
-    --bg: #fdf6f0; --card: #ffffff; --text: #333333; --text-soft: #666666;
-    --muted: #aaaaaa; --accent: #c0704a; --accent-dark: #a85a38; --border: #e8ddd4;
-    --input-bg: #fefcf9; --chip-bg: #f5ede6; --shadow: rgba(0,0,0,0.06);
-    --input-shadow: rgba(192,112,74,0.12); --green: #5cb85c; --red: #e05555;
-    --orange: #f5a623; --water1: #7cc4e8; --water2: #4a9fd4; --alcohol: #d96a6a;
+    --bg:#fdf6f0; --card:#ffffff; --text:#333333; --text-soft:#666666; --muted:#aaaaaa;
+    --accent:#c0704a; --accent-dark:#a85a38; --border:#e8ddd4; --input-bg:#fefcf9;
+    --chip-bg:#f5ede6; --chip-active:#c0704a; --shadow:rgba(0,0,0,0.06);
+    --input-shadow:rgba(192,112,74,0.12);
+    --green:#5cb85c; --red:#e05555; --orange:#f5a623; --water1:#7cc4e8; --water2:#4a9fd4;
+    --lavender:#b8a6d9; --lavender-bg:#ece7f5; --rose-bg:#fbe4ec; --pink:#f08ca8;
+    --card-alpha:rgba(255,255,255,0.86);
   }
   [data-theme="dark"] {
-    --bg: #171412; --card: #241f1b; --text: #ece6e0; --text-soft: #b9b0a7;
-    --muted: #7e766f; --accent: #d98a63; --accent-dark: #c0704a; --border: #3a322c;
-    --input-bg: #1d1916; --chip-bg: #322a24; --shadow: rgba(0,0,0,0.4);
-    --input-shadow: rgba(217,138,99,0.2); --green: #6fc76f; --red: #ef6b6b;
-    --orange: #f5a623; --water1: #5fa8cc; --water2: #3d7fa8; --alcohol: #ef6b6b;
+    --bg:#171412; --card:#241f1b; --text:#ece6e0; --text-soft:#b9b0a7; --muted:#7e766f;
+    --accent:#d98a63; --accent-dark:#c0704a; --border:#3a322c; --input-bg:#1d1916;
+    --chip-bg:#322a24; --chip-active:#d98a63; --shadow:rgba(0,0,0,0.4);
+    --input-shadow:rgba(217,138,99,0.2);
+    --green:#6fc76f; --red:#ef6b6b; --orange:#f5a623; --water1:#5fa8cc; --water2:#3d7fa8;
+    --lavender:#9d8bc4; --lavender-bg:#342f40; --rose-bg:#3d2a33; --pink:#e07a99;
+    --card-alpha:rgba(36,31,27,0.88);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { -webkit-text-size-adjust: 100%; }
@@ -31,28 +36,122 @@
     background: var(--bg); color: var(--text); margin: 0;
     padding: env(safe-area-inset-top) 12px calc(80px + env(safe-area-inset-bottom)) 12px;
     max-width: 720px; margin-left: auto; margin-right: auto;
-    transition: background 0.3s, color 0.3s; min-height: 100vh;
+    transition: background 0.4s, color 0.3s; min-height: 100vh;
+    position: relative; overflow-x: hidden;
   }
-  h1 { text-align: center; color: var(--accent); font-size: 1.35em; margin: 6px 0 2px; }
-  .subtitle { text-align: center; color: var(--muted); font-size: 0.8em; margin-bottom: 14px; }
-  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 2px 12px var(--shadow); margin-bottom: 14px; transition: background 0.3s; }
+  #sky { position: fixed; inset: 0; z-index: -2; transition: background 1s ease; }
+  #sky.morning { background: linear-gradient(180deg,#ffd9c7 0%,#ffe9dc 40%,#fff4ec 100%); }
+  #sky.day { background: linear-gradient(180deg,#a9d8f5 0%,#cfe8fb 45%,#f2f9ff 100%); }
+  #sky.evening { background: linear-gradient(180deg,#f7a072 0%,#e88aa0 45%,#9d7bc4 100%); }
+  #sky.night { background: linear-gradient(180deg,#0f1830 0%,#1d2a4d 55%,#2c3a63 100%); }
+  [data-theme="dark"] #sky.day { background: linear-gradient(180deg,#2a2f3a 0%,#242830 60%,#1d1b19 100%); }
+  #clouds { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .cloud { position: absolute; background: rgba(255,255,255,0.55); border-radius: 50%; filter: blur(1px); }
+  [data-theme="dark"] .cloud { background: rgba(200,210,230,0.14); }
+  .cloud::before, .cloud::after { content:''; position:absolute; background:inherit; border-radius:50%; }
+  .cloud::before { width:60%; height:140%; left:-20%; bottom:0; }
+  .cloud::after { width:70%; height:120%; right:-25%; bottom:0; }
+  .stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1s; }
+  .stars.on { opacity: 1; }
+  .star-dot { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; opacity: 0.7; }
+
+  h1 { text-align: center; color: var(--accent); font-size: 1.2em; margin: 6px 0 2px; }
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-top: 6px; }
+  .burger {
+    background: var(--card-alpha); border: 1px solid var(--border); border-radius: 12px;
+    width: 44px; height: 44px; font-size: 1.3em; cursor: pointer; color: var(--accent);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .date-block { text-align: center; flex: 1; }
+  .date-line { font-size: 0.92em; color: var(--text-soft); font-weight: 600; }
+  .time-line { font-size: 1.5em; font-weight: 700; color: var(--accent); letter-spacing: 1px; }
+  .theme-toggle {
+    background: var(--card-alpha); border: 1px solid var(--border); border-radius: 12px;
+    width: 44px; height: 44px; font-size: 1.2em; cursor: pointer; color: var(--accent);
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .layer-buttons { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .layer-btn {
+    border: 1.5px solid var(--border); background: var(--card-alpha); border-radius: 22px;
+    padding: 7px 14px; font-size: 1.05em; cursor: pointer; color: var(--muted);
+    transition: all 0.15s; line-height: 1;
+  }
+  .layer-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .card {
+    background: var(--card-alpha); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    border-radius: 16px; padding: 16px; box-shadow: 0 2px 12px var(--shadow);
+    margin-bottom: 14px; transition: background 0.3s;
+  }
   label { display: block; font-weight: 600; margin-bottom: 5px; color: var(--accent-dark); font-size: 0.88em; }
-  input[type="text"], textarea, input[type="number"], input[type="time"], select {
+  input[type="text"], textarea, input[type="number"], select, input[type="date"], input[type="time"] {
     width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
-    font-size: 16px; font-family: inherit; margin-bottom: 12px;
-    background: var(--input-bg); color: var(--text);
+    font-size: 16px; font-family: inherit; margin-bottom: 12px; background: var(--input-bg); color: var(--text);
   }
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--input-shadow); }
   textarea { resize: vertical; min-height: 60px; }
-  button.primary { width: 100%; background: var(--accent); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 1em; cursor: pointer; font-weight: 600; min-height: 48px; }
+  button.primary {
+    width: 100%; background: var(--accent); color: #fff; border: none; padding: 14px;
+    border-radius: 12px; font-size: 1em; cursor: pointer; font-weight: 600; min-height: 48px;
+  }
   button.primary:active { background: var(--accent-dark); }
-  button.secondary { background: var(--chip-bg); color: var(--accent-dark); border: none; padding: 10px 14px; border-radius: 10px; font-size: 0.9em; cursor: pointer; font-weight: 600; min-height: 44px; }
-  .header-row { display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; }
-  .theme-toggle { position: absolute; right: 0; top: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; font-size: 1.1em; cursor: pointer; color: var(--accent); }
-  .tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-  .tab { flex: 1; min-width: 64px; text-align: center; padding: 10px 4px; border-radius: 12px; background: var(--card); color: var(--muted); font-size: 0.78em; font-weight: 600; cursor: pointer; border: none; white-space: nowrap; }
-  .tab.active { background: var(--accent); color: #fff; }
+  button.secondary {
+    background: var(--chip-bg); color: var(--accent-dark); border: none; padding: 10px 14px;
+    border-radius: 10px; font-size: 0.9em; cursor: pointer; font-weight: 600; min-height: 40px;
+  }
   .section-title { font-size: 1em; color: var(--accent); margin: 16px 0 8px; font-weight: 700; }
+
+  .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 998; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 78%; max-width: 320px;
+    background: var(--card); z-index: 999; transform: translateX(-100%);
+    transition: transform 0.28s ease; padding: calc(20px + env(safe-area-inset-top)) 16px 20px;
+    overflow-y: auto; box-shadow: 4px 0 24px rgba(0,0,0,0.2);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-title { font-weight: 700; color: var(--accent); font-size: 1.1em; margin-bottom: 14px; }
+  .drawer-item {
+    display: flex; align-items: center; gap: 10px; padding: 13px 12px; border-radius: 12px;
+    font-size: 0.98em; color: var(--text); cursor: pointer; margin-bottom: 4px;
+    border: none; background: transparent; width: 100%; text-align: left; font-family: inherit;
+  }
+  .drawer-item.active { background: var(--chip-bg); color: var(--accent-dark); font-weight: 700; }
+  .drawer-item .di-emoji { font-size: 1.2em; }
+
+  .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-nav button { background: var(--chip-bg); border: none; border-radius: 10px; padding: 8px 16px; cursor: pointer; color: var(--accent-dark); font-weight: 700; min-height: 44px; font-size: 1.1em; }
+  .cal-title { font-weight: 700; color: var(--accent-dark); font-size: 1.05em; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day { text-align: center; font-size: 0.72em; color: var(--muted); padding: 4px 0; font-weight: 600; }
+  .cal-cell {
+    aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 10px; font-size: 0.85em; color: var(--text-soft); background: var(--chip-bg);
+    cursor: pointer; position: relative; overflow: hidden; gap: 1px;
+  }
+  .cal-cell.empty { background: transparent; cursor: default; }
+  .cal-cell.today { border: 2px solid var(--accent); font-weight: 700; }
+  .cal-cell.period { background: var(--rose-bg); }
+  .cal-cell .cell-marks { display: flex; gap: 1px; font-size: 0.62em; line-height: 1; position: absolute; bottom: 2px; }
+  .cal-cell .mood-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; }
+  .cal-cell .num { line-height: 1; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: var(--card); width: 100%; max-width: 720px; max-height: 85vh; overflow-y: auto;
+    border-radius: 20px 20px 0 0; padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-head h3 { margin: 0; color: var(--accent); font-size: 1.1em; }
+  .modal-close { background: transparent; border: none; font-size: 1.4em; color: var(--muted); cursor: pointer; padding: 4px 10px; }
+  .day-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .day-jump button { background: var(--chip-bg); border: none; border-radius: 12px; padding: 9px 12px; font-size: 0.85em; color: var(--accent-dark); font-weight: 600; cursor: pointer; }
+  .day-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .day-section-title { font-size: 0.85em; font-weight: 700; color: var(--accent-dark); margin-bottom: 6px; }
+  .day-item { font-size: 0.85em; color: var(--text-soft); margin-bottom: 4px; padding-left: 8px; border-left: 3px solid var(--accent); }
 
   .scale { display: flex; gap: 4px; margin-bottom: 12px; }
   .scale-btn { flex: 1; padding: 12px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--muted); font-weight: 700; cursor: pointer; font-size: 0.9em; min-height: 44px; }
@@ -67,7 +166,6 @@
   .stat-box { background: var(--card); border-radius: 12px; padding: 12px 8px; text-align: center; box-shadow: 0 1px 8px var(--shadow); }
   .stat-value { font-size: 1.4em; font-weight: 700; color: var(--accent); }
   .stat-label { font-size: 0.72em; color: var(--muted); margin-top: 2px; }
-
   .analytics-block { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 8px var(--shadow); }
   .analytics-block h3 { margin: 0 0 8px; font-size: 0.95em; color: var(--accent-dark); }
   .analytics-block p { margin: 0; font-size: 0.88em; color: var(--text-soft); line-height: 1.45; }
@@ -81,18 +179,15 @@
   .water-wave { position: absolute; top: -8px; left: 0; right: 0; height: 16px; background: var(--water1); border-radius: 50%; opacity: 0.7; }
   .water-amount { font-size: 1.2em; font-weight: 700; color: var(--water2); margin-top: 8px; }
   .water-goal { font-size: 0.8em; color: var(--muted); }
-
-  .volume-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .vol-btn { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 0.85em; font-weight: 600; cursor: pointer; min-width: 54px; }
-  .vol-btn.active { background: var(--water2); color: #fff; border-color: var(--water2); }
-
+  .quick-vol { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .quick-vol button { flex: 1 0 18%; padding: 8px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--accent-dark); font-weight: 600; cursor: pointer; font-size: 0.82em; }
+  .quick-vol button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .water-list { display: flex; flex-direction: column; gap: 6px; }
-  .water-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--chip-bg); border-radius: 10px; font-size: 0.88em; }
+  .water-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 10px; background: var(--chip-bg); border-radius: 10px; font-size: 0.88em; }
   .water-item .w-time { color: var(--muted); font-size: 0.85em; }
   .water-item .w-type { color: var(--accent-dark); font-weight: 600; }
   .water-item .w-amount { color: var(--water2); font-weight: 700; }
-  .water-item.alcohol .w-type { color: var(--alcohol); }
-  .water-item .w-del { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 1.1em; min-height: 44px; padding: 0 8px; }
+  .water-item .w-del { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 1.1em; padding: 0 6px; }
 
   .entry { background: var(--card); border-radius: 12px; padding: 13px; margin-bottom: 10px; box-shadow: 0 1px 8px var(--shadow); border-left: 4px solid var(--accent); position: relative; }
   .entry.mindful { border-left-color: var(--green); }
@@ -106,685 +201,1408 @@
   .badge.green { background: rgba(92,184,92,0.15); color: var(--green); }
   .badge.red { background: rgba(224,85,85,0.15); color: var(--red); }
   .badge.orange { background: rgba(245,166,35,0.15); color: var(--orange); }
+  .badge.lav { background: var(--lavender-bg); color: var(--lavender); }
   .delete-btn { position: absolute; top: 8px; right: 8px; background: transparent; color: var(--muted); border: none; font-size: 1.1em; cursor: pointer; padding: 6px 10px; min-height: 44px; }
   .empty { text-align: center; color: var(--muted); padding: 24px; font-style: italic; font-size: 0.9em; }
 
-  .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .cal-nav button { background: var(--chip-bg); border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; color: var(--accent-dark); font-weight: 700; min-height: 44px; }
-  .cal-title { font-weight: 700; color: var(--accent-dark); }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-  .cal-day { text-align: center; font-size: 0.7em; color: var(--muted); padding: 4px 0; }
-  .cal-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 0.82em; color: var(--text-soft); background: var(--chip-bg); cursor: pointer; }
-  .cal-cell.today { border: 2px solid var(--accent); font-weight: 700; }
-  .cal-cell.has-data { background: var(--chip-bg); color: var(--accent-dark); font-weight: 600; }
+  .mood-scale { display: flex; gap: 5px; margin-bottom: 10px; }
+  .mood-btn { flex: 1; padding: 10px 4px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--input-bg); cursor: pointer; font-size: 1.3em; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .mood-btn.active { border-color: var(--accent); background: var(--chip-bg); }
+  .mood-btn .mlabel { font-size: 0.5em; color: var(--muted); }
+  .mood-times { display: flex; gap: 6px; margin-bottom: 12px; }
+  .mood-times button { flex: 1; padding: 10px 0; border-radius: 10px; border: 1.5px solid var(--border); background: var(--input-bg); color: var(--muted); font-weight: 600; cursor: pointer; font-size: 0.85em; }
+  .mood-times button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .mood-entry { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 8px; box-shadow: 0 1px 8px var(--shadow); position: relative; }
+  .mood-entry .m-date { font-size: 0.75em; color: var(--muted); margin-bottom: 4px; }
+  .mood-entry .m-emoji { font-size: 1.4em; }
+  .mood-entry .m-reasons { font-size: 0.8em; color: var(--text-soft); margin-top: 4px; }
 
-  .note { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 8px; box-shadow: 0 1px 8px var(--shadow); position: relative; border-left: 4px solid var(--orange); }
-  .note .n-date { font-size: 0.72em; color: var(--muted); margin-bottom: 4px; }
-  .note .n-text { white-space: pre-wrap; color: var(--text-soft); font-size: 0.9em; line-height: 1.4; }
+  .habit-card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 8px var(--shadow); border-left: 5px solid var(--accent); }
+  .habit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .habit-name { font-weight: 700; color: var(--accent-dark); font-size: 1em; }
+  .habit-streak { font-size: 0.8em; color: var(--orange); font-weight: 700; }
+  .habit-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0; }
+  .habit-cell { aspect-ratio: 1; border-radius: 7px; background: var(--chip-bg); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.7em; color: var(--muted); border: 1.5px solid transparent; }
+  .habit-cell.done { background: var(--green); color: #fff; }
+  .habit-cell.missed { background: var(--lavender-bg); color: var(--lavender); }
+  .habit-cell.today { border-color: var(--accent); }
+  .habit-cell.future { opacity: 0.35; cursor: default; }
+  .habit-progress { font-size: 0.8em; color: var(--text-soft); margin-top: 4px; }
+  .habit-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .habit-actions button { font-size: 0.78em; padding: 6px 10px; }
+  .reason-badge { font-size: 0.72em; color: var(--lavender); margin-top: 4px; }
+
+  .cycle-info { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cycle-chip { background: var(--chip-bg); border-radius: 12px; padding: 8px 12px; font-size: 0.82em; color: var(--accent-dark); font-weight: 600; }
+  .cycle-form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .cycle-form-row > * { flex: 1; min-width: 120px; margin-bottom: 0; }
+  .sex-options { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sex-opt { padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--input-bg); cursor: pointer; font-size: 0.85em; color: var(--text-soft); }
+  .sex-opt.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .arouse-toggle { display: flex; gap: 8px; margin-bottom: 8px; }
+  .arouse-toggle button { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--input-bg); cursor: pointer; font-weight: 600; color: var(--text-soft); }
+  .arouse-toggle button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
   .reminder-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
-  .reminder-row input { margin-bottom: 0; flex: 1; min-width: 100px; }
-  .reminder-row select { margin-bottom: 0; flex: 1; min-width: 110px; }
-
-  .toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--accent-dark); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 0.85em; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1000; }
+  .reminder-row input { margin-bottom: 0; flex: 1; min-width: 90px; }
+  .reminder-row select { margin-bottom: 0; flex: 1; min-width: 90px; padding: 11px; font-size: 0.9em; }
+  .toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--accent-dark); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 0.85em; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1002; }
   .toast.show { opacity: 1; }
-  .drink-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--chip-bg); border-radius: 10px; margin-bottom: 6px; font-size: 0.88em; }
+  .hide { display: none !important; }
 </style>
 </head>
 <body>
-  <div class="header-row">
-    <div>
-      <h1>🍽️ Осознанное питание</h1>
-      <p class="subtitle">Слушай своё тело · вода · аналитика</p>
+<div id="sky"></div>
+<div id="clouds"></div>
+<div class="stars" id="stars"></div>
+
+<div class="topbar">
+  <button class="burger" onclick="openDrawer()">☰</button>
+  <div class="date-block">
+    <div class="date-line" id="dateLine"></div>
+    <div class="time-line" id="timeLine"></div>
+  </div>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</button>
+</div>
+
+<div id="layerButtons" class="layer-buttons hide">
+  <button class="layer-btn active" data-layer="period" onclick="toggleLayer('period')">🌸</button>
+  <button class="layer-btn" data-layer="sex" onclick="toggleLayer('sex')">❤️</button>
+  <button class="layer-btn active" data-layer="mood" onclick="toggleLayer('mood')">😊</button>
+  <button class="layer-btn active" data-layer="habit" onclick="toggleLayer('habit')">🎯</button>
+  <button class="layer-btn" data-layer="water" onclick="toggleLayer('water')">💧</button>
+</div>
+
+<!-- КАЛЕНДАРЬ (главная) -->
+<div id="tab-calendar">
+  <div class="card">
+    <div class="cal-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <span class="cal-title" id="calTitle"></span>
+      <button onclick="changeMonth(1)">›</button>
     </div>
-    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</button>
+    <div class="cal-grid" id="calGrid"></div>
   </div>
+</div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('food')">🍴 Еда</button>
-    <button class="tab" onclick="showTab('water')">💧 Вода</button>
-    <button class="tab" onclick="showTab('analytics')">📊 Аналитика</button>
-    <button class="tab" onclick="showTab('calendar')">📅 Календарь</button>
-    <button class="tab" onclick="showTab('notes')">📝 Заметки</button>
-    <button class="tab" onclick="showTab('reminders')">⏰ Напоминания</button>
+<!-- ЕДА -->
+<div id="tab-food" class="hide">
+  <div class="card">
+    <label>🍴 Что съела?</label>
+    <input type="text" id="foodInput" placeholder="Например: овсянка с ягодами" />
+    <label>Тип приёма</label>
+    <select id="foodType">
+      <option value="Завтрак">Завтрак</option>
+      <option value="Обед">Обед</option>
+      <option value="Ужин">Ужин</option>
+      <option value="Перекус">Перекус</option>
+    </select>
+    <label>Голод ДО еды (1 — почти нет, 5 — очень сильный)</label>
+    <div class="scale" id="hungerScale">
+      <button class="scale-btn" data-v="1">1</button>
+      <button class="scale-btn" data-v="2">2</button>
+      <button class="scale-btn" data-v="3">3</button>
+      <button class="scale-btn" data-v="4">4</button>
+      <button class="scale-btn" data-v="5">5</button>
+    </div>
+    <div class="scale-hint"><span>почти нет</span><span>очень сильный</span></div>
+    <label>Сытость ПОСЛЕ еды (1 — голодна, 5 — переела)</label>
+    <div class="scale" id="satietyScale">
+      <button class="scale-btn" data-v="1">1</button>
+      <button class="scale-btn" data-v="2">2</button>
+      <button class="scale-btn" data-v="3">3</button>
+      <button class="scale-btn" data-v="4">4</button>
+      <button class="scale-btn" data-v="5">5</button>
+    </div>
+    <div class="scale-hint"><span>голодна</span><span>переела</span></div>
+    <label>Что подтолкнуло к еде?</label>
+    <div class="chips" id="triggerChips">
+      <span class="chip" data-v="hunger">🍽️ Физиологический голод</span>
+      <span class="chip" data-v="stress">😰 Стресс</span>
+      <span class="chip" data-v="boredom">😴 Скука</span>
+      <span class="chip" data-v="habit">🔁 Привычка</span>
+      <span class="chip" data-v="time">🕐 «Просто время обеда»</span>
+      <span class="chip" data-v="tired">🥱 Усталость</span>
+      <span class="chip" data-v="social">👥 За компанию</span>
+      <span class="chip" data-v="craving">😋 Желание вкусного</span>
+    </div>
+    <label>Ощущения (необязательно)</label>
+    <textarea id="feelingsInput" placeholder="Как ты себя чувствуешь после еды?"></textarea>
+    <button class="primary" onclick="addFoodEntry()">Сохранить приём пищи</button>
+    <div style="margin-top:10px;">
+      <button class="secondary" onclick="saveTemplate()">💾 Сохранить как шаблон</button>
+    </div>
+    <div id="templatesList" style="margin-top:8px;"></div>
   </div>
+  <div class="section-title">📖 Последние записи</div>
+  <div id="foodEntries"></div>
+  <div class="card" style="margin-top:16px;">
+    <label>📤 Экспорт / импорт данных</label>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="secondary" onclick="exportData('json')">Экспорт JSON</button>
+      <button class="secondary" onclick="exportData('csv')">Экспорт CSV</button>
+      <button class="secondary" onclick="document.getElementById('importFile').click()">Импорт</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)" />
+    </div>
+  </div>
+</div>
 
-  <!-- ЕДА -->
-  <div id="tab-food">
-    <div class="card">
-      <label>🍴 Что съела?</label>
-      <input type="text" id="foodInput" placeholder="Например: овсянка с ягодами" />
-      <div class="chips" id="templatesChips" style="margin-bottom:12px;"></div>
-
-      <label>Тип приёма</label>
-      <div class="chips" id="mealTypeChips">
-        <span class="chip" data-v="breakfast">🌅 Завтрак</span>
-        <span class="chip" data-v="lunch">☀️ Обед</span>
-        <span class="chip" data-v="dinner">🌙 Ужин</span>
-        <span class="chip" data-v="snack">🍎 Перекус</span>
+<!-- ВОДА -->
+<div id="tab-water" class="hide">
+  <div class="card">
+    <div class="water-figure">
+      <div class="water-body">
+        <div class="water-head"></div>
+        <div class="water-fill" id="waterFill" style="height:0%;"><div class="water-wave"></div></div>
       </div>
+      <div class="water-amount" id="waterAmount">0 / 1600 мл</div>
+      <div class="water-goal">Цель: 1600 мл в день</div>
+    </div>
+    <label>Что пила?</label>
+    <select id="waterType"></select>
+    <div style="margin-bottom:8px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="secondary" onclick="addDrinkPrompt()">+ Свой напиток</button>
+      <button class="secondary" onclick="removeDrinkPrompt()">− Удалить напиток</button>
+    </div>
+    <label>Объём (мл)</label>
+    <div class="quick-vol" id="quickVol"></div>
+    <input type="number" id="waterVolume" placeholder="Своё значение, например 330" min="10" max="2000" />
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+      <input type="checkbox" id="waterAlcohol" style="width:auto; margin:0;" /> Содержит алкоголь
+    </label>
+    <button class="primary" onclick="addWater()">Добавить</button>
+  </div>
+  <div class="section-title">💧 Сегодня выпито</div>
+  <div class="water-list" id="waterList"></div>
+</div>
 
-      <label>Голод ДО еды (1 — почти нет, 5 — очень сильный)</label>
-      <div class="scale" id="hungerScale">
+<!-- НАСТРОЕНИЕ -->
+<div id="tab-mood" class="hide">
+  <div class="card">
+    <label>Когда?</label>
+    <div class="mood-times" id="moodTimes">
+      <button data-t="Утро" class="active">Утро</button>
+      <button data-t="День">День</button>
+      <button data-t="Вечер">Вечер</button>
+    </div>
+    <label>Настроение</label>
+    <div class="mood-scale" id="moodScale">
+      <button class="mood-btn" data-v="1">😞<span class="mlabel">Оч. плохое</span></button>
+      <button class="mood-btn" data-v="2">😕<span class="mlabel">Плохое</span></button>
+      <button class="mood-btn" data-v="3">😐<span class="mlabel">Обычное</span></button>
+      <button class="mood-btn" data-v="4">🙂<span class="mlabel">Хорошее</span></button>
+      <button class="mood-btn" data-v="5">😄<span class="mlabel">Отличное</span></button>
+    </div>
+    <label>Что повлияло?</label>
+    <div class="chips" id="moodChips">
+      <span class="chip" data-v="Стресс">😰 Стресс</span>
+      <span class="chip" data-v="Усталость">🥱 Усталость</span>
+      <span class="chip" data-v="Недосып">😴 Недосып</span>
+      <span class="chip" data-v="Погода">🌧️ Погода</span>
+      <span class="chip" data-v="Еда">🍔 Еда</span>
+      <span class="chip" data-v="Общение">👥 Общение</span>
+      <span class="chip" data-v="Работа/учёба">💼 Работа/учёба</span>
+      <span class="chip" data-v="Спорт">🏃 Спорт</span>
+      <span class="chip" data-v="Гормоны/цикл">🌸 Гормоны/цикл</span>
+      <span class="chip" data-v="Отдых">☀️ Отдых</span>
+      <span class="chip" data-v="Мысли">💭 Мысли</span>
+    </div>
+    <label>Уточнение (необязательно)</label>
+    <textarea id="moodNote" placeholder="Что именно повлияло?"></textarea>
+    <button class="primary" onclick="addMood()">Сохранить настроение</button>
+  </div>
+  <div class="section-title">📖 Последние отметки</div>
+  <div id="moodEntries"></div>
+</div>
+
+<!-- ПРИВЫЧКИ -->
+<div id="tab-habits" class="hide">
+  <div class="card">
+    <label>Новая привычка</label>
+    <input type="text" id="habitName" placeholder="Название привычки" />
+    <label>Шаблоны</label>
+    <div class="chips" id="habitTemplates">
+      <span class="chip" onclick="pickHabitTemplate('Пить воду')">💧 Пить воду</span>
+      <span class="chip" onclick="pickHabitTemplate('Читать 10 минут')">📖 Читать 10 минут</span>
+      <span class="chip" onclick="pickHabitTemplate('Прогулка')">🚶 Прогулка</span>
+      <span class="chip" onclick="pickHabitTemplate('Растяжка')">🧘 Растяжка</span>
+      <span class="chip" onclick="pickHabitTemplate('Без телефона перед сном')">📵 Без телефона</span>
+      <span class="chip" onclick="pickHabitTemplate('5 минут спорта')">🏃 5 минут спорта</span>
+      <span class="chip" onclick="pickHabitTemplate('Поесть без телефона')">🍴 Поесть без телефона</span>
+      <span class="chip" onclick="pickHabitTemplate('Сказать себе спасибо')">💛 Сказать спасибо</span>
+    </div>
+    <label>Срок</label>
+    <div class="quick-vol" id="habitDuration">
+      <button data-d="2">2 дня</button>
+      <button data-d="3">3 дня</button>
+      <button data-d="5">5 дней</button>
+      <button data-d="7">7 дней</button>
+      <button data-d="14">14 дней</button>
+      <button data-d="21">21 день</button>
+      <button data-d="30">Месяц</button>
+    </div>
+    <label>Или дата окончания</label>
+    <input type="date" id="habitEndDate" />
+    <label>Мини-цель (сколько раз за срок, необязательно)</label>
+    <input type="number" id="habitMiniGoal" placeholder="Например: 5" min="1" />
+    <label>Цвет</label>
+    <input type="text" id="habitColor" value="#c0704a" />
+    <button class="primary" onclick="addHabit()">Добавить привычку</button>
+  </div>
+  <div class="section-title">🎯 Активные привычки</div>
+  <div id="habitsList"></div>
+  <div class="section-title">📦 Завершённые</div>
+  <div id="habitsArchive"></div>
+</div>
+
+<!-- ЦИКЛ -->
+<div id="tab-cycle" class="hide">
+  <div class="card">
+    <div class="cycle-info" id="cycleInfo"></div>
+    <label>Настройки цикла</label>
+    <div class="cycle-form-row">
+      <input type="number" id="cycleLength" placeholder="Длина цикла, дней" min="20" max="45" />
+      <select id="cyclePeriodLen">
+        <option value="3">Месячные 3 дня</option>
+        <option value="5" selected>Месячные 5 дней</option>
+        <option value="7">Месячные 7 дней</option>
+      </select>
+    </div>
+    <button class="secondary" onclick="saveCycleSettings()">Сохранить настройки</button>
+  </div>
+  <div class="card">
+    <label>Отметка дня цикла</label>
+    <input type="date" id="cycleDayDate" />
+    <div class="sex-options" id="sexOptions">
+      <button class="sex-opt" data-v="none">Без секса</button>
+      <button class="sex-opt" data-v="penetration">❤️ С проникновением</button>
+      <button class="sex-opt" data-v="no_penetration">💗 Без проникновения</button>
+    </div>
+    <label>Возбуждение</label>
+    <div class="arouse-toggle" id="arouseToggle">
+      <button data-v="no">Нет</button>
+      <button data-v="yes">Да</button>
+    </div>
+    <div id="arouseScaleWrap" class="hide">
+      <div class="scale" id="arouseScale">
         <button class="scale-btn" data-v="1">1</button>
         <button class="scale-btn" data-v="2">2</button>
         <button class="scale-btn" data-v="3">3</button>
         <button class="scale-btn" data-v="4">4</button>
         <button class="scale-btn" data-v="5">5</button>
       </div>
-      <div class="scale-hint"><span>почти нет</span><span>очень сильный</span></div>
-
-      <label>Сытость ПОСЛЕ еды (1 — голодна, 5 — переела)</label>
-      <div class="scale" id="satietyScale">
-        <button class="scale-btn" data-v="1">1</button>
-        <button class="scale-btn" data-v="2">2</button>
-        <button class="scale-btn" data-v="3">3</button>
-        <button class="scale-btn" data-v="4">4</button>
-        <button class="scale-btn" data-v="5">5</button>
-      </div>
-      <div class="scale-hint"><span>голодна</span><span>переела</span></div>
-
-      <label>Что подтолкнуло к еде?</label>
-      <div class="chips" id="triggerChips">
-        <span class="chip" data-v="hunger">🍽️ Физиологический голод</span>
-        <span class="chip" data-v="stress">😰 Стресс</span>
-        <span class="chip" data-v="boredom">😴 Скука</span>
-        <span class="chip" data-v="habit">🔁 Привычка</span>
-        <span class="chip" data-v="time">🕐 «Просто время обеда»</span>
-        <span class="chip" data-v="tired">🥱 Усталость</span>
-        <span class="chip" data-v="social">👥 За компанию</span>
-        <span class="chip" data-v="craving">😋 Желание вкусного</span>
-      </div>
-
-      <label>Ощущения (необязательно)</label>
-      <textarea id="feelingsInput" placeholder="Как ты себя чувствуешь после еды?"></textarea>
-
-      <button class="primary" onclick="addFoodEntry()">Сохранить приём пищи</button>
-      <button class="secondary" onclick="saveAsTemplate()" style="width:100%; margin-top:8px;">💾 Сохранить как шаблон</button>
+      <div class="scale-hint"><span>слабое</span><span>сильное</span></div>
     </div>
-
-    <div class="section-title">📖 Последние записи</div>
-    <input type="text" id="foodSearch" placeholder="🔍 Поиск по еде..." oninput="renderFoodEntries()" />
-    <div id="foodEntries"></div>
-
-    <div class="card" style="margin-top:16px;">
-      <label>📤 Экспорт / импорт данных</label>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="secondary" onclick="exportData()">Экспорт</button>
-        <button class="secondary" onclick="document.getElementById('importFile').click()">Импорт</button>
-        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)" />
-      </div>
+    <label>Симптомы</label>
+    <div class="chips" id="cycleSymptoms">
+      <span class="chip" data-v="Боль">🤕 Боль</span>
+      <span class="chip" data-v="Усталость">🥱 Усталость</span>
+      <span class="chip" data-v="Головная боль">🤯 Головная боль</span>
+      <span class="chip" data-v="ПМС">😣 ПМС</span>
+      <span class="chip" data-v="Вздутие">🎈 Вздутие</span>
+      <span class="chip" data-v="Аппетит">🍔 Аппетит</span>
     </div>
+    <label>Заметка</label>
+    <textarea id="cycleNote"></textarea>
+    <button class="primary" onclick="saveCycleDay()">Сохранить день</button>
   </div>
+  <div id="cycleDaysList"></div>
+</div>
 
-  <!-- ВОДА -->
-  <div id="tab-water" style="display:none;">
-    <div class="card">
-      <div class="water-figure">
-        <div class="water-body">
-          <div class="water-head"></div>
-          <div class="water-fill" id="waterFill" style="height:0%;"><div class="water-wave"></div></div>
-        </div>
-        <div class="water-amount" id="waterAmount">0 / 1600 мл</div>
-        <div class="water-goal">Цель: 1600 мл в день</div>
-      </div>
-
-      <label>Что пила?</label>
-      <select id="waterType"></select>
-      <button class="secondary" onclick="toggleDrinkEditor()" style="margin-bottom:12px; width:100%;">➕ Добавить свой напиток</button>
-      <div id="drinkEditor" style="display:none; margin-bottom:12px;">
-        <input type="text" id="newDrinkName" placeholder="Название (например: Глинтвейн)" />
-        <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-          <input type="checkbox" id="newDrinkAlcohol" style="width:auto; margin:0;" /> Содержит алкоголь
-        </label>
-        <div style="display:flex; gap:8px;">
-          <button class="secondary" onclick="addDrink()">Сохранить</button>
-          <button class="secondary" onclick="toggleDrinkEditor()">Отмена</button>
-        </div>
-      </div>
-
-      <label>Объём (мл)</label>
-      <div class="volume-buttons" id="volumeButtons">
-        <button class="vol-btn" data-v="50">50</button>
-        <button class="vol-btn" data-v="100">100</button>
-        <button class="vol-btn" data-v="150">150</button>
-        <button class="vol-btn" data-v="200">200</button>
-        <button class="vol-btn" data-v="250">250</button>
-        <button class="vol-btn" data-v="300">300</button>
-        <button class="vol-btn" data-v="350">350</button>
-        <button class="vol-btn" data-v="400">400</button>
-        <button class="vol-btn" data-v="450">450</button>
-        <button class="vol-btn" data-v="500">500</button>
-      </div>
-      <input type="number" id="waterVolume" placeholder="Свой объём, например 330" min="10" max="2000" />
-
-      <button class="primary" onclick="addWater()">Добавить</button>
-    </div>
-
-    <div class="section-title">💧 Сегодня выпито</div>
-    <div class="water-list" id="waterList"></div>
+<!-- ЗАМЕТКИ -->
+<div id="tab-notes" class="hide">
+  <div class="card">
+    <label>Новая заметка</label>
+    <textarea id="noteInput" placeholder="Свободные мысли, наблюдения, планы..."></textarea>
+    <button class="primary" onclick="addNote()">Сохранить заметку</button>
   </div>
-
-  <!-- АНАЛИТИКА -->
-  <div id="tab-analytics" style="display:none;"><div id="analyticsContent"></div></div>
-
-  <!-- КАЛЕНДАРЬ -->
-  <div id="tab-calendar" style="display:none;">
-    <div class="card">
-      <div class="cal-nav">
-        <button onclick="changeMonth(-1)">‹</button>
-        <span class="cal-title" id="calTitle"></span>
-        <button onclick="changeMonth(1)">›</button>
-      </div>
-      <div class="cal-grid" id="calGrid"></div>
-    </div>
-    <div id="calDayDetails"></div>
+  <div class="card">
+    <label>Поиск по заметкам</label>
+    <input type="text" id="noteSearch" placeholder="Введите слово..." oninput="renderNotes()" />
   </div>
+  <div class="section-title">📝 Мои заметки</div>
+  <div id="notesList"></div>
+</div>
 
-  <!-- ЗАМЕТКИ -->
-  <div id="tab-notes" style="display:none;">
-    <div class="card">
-      <label>Новая заметка</label>
-      <textarea id="noteInput" placeholder="Свободные мысли, наблюдения... Можно добавить теги: #стресс #праздник"></textarea>
-      <button class="primary" onclick="addNote()">Сохранить заметку</button>
+<!-- НАПОМИНАНИЯ -->
+<div id="tab-reminders" class="hide">
+  <div class="card">
+    <label>Добавить напоминание</label>
+    <div class="reminder-row">
+      <input type="time" id="remTime" value="09:00" />
+      <select id="remType">
+        <option value="water">💧 Вода</option>
+        <option value="food">🍴 Еда</option>
+        <option value="mood">😊 Настроение</option>
+        <option value="habit">🎯 Привычка</option>
+        <option value="note">📝 Заметка</option>
+      </select>
     </div>
-    <div class="section-title">📝 Мои заметки</div>
-    <input type="text" id="noteSearch" placeholder="🔍 Поиск по заметкам..." oninput="renderNotes()" />
-    <div id="notesList"></div>
-  </div>
-
-  <!-- НАПОМИНАНИЯ -->
-  <div id="tab-reminders" style="display:none;">
-    <div class="card">
-      <label>Добавить напоминание</label>
-      <div class="reminder-row">
-        <input type="time" id="remTime" value="09:00" />
-        <select id="remType">
-          <option value="water">💧 Вода</option>
-          <option value="food">🍴 Еда</option>
-          <option value="note">📝 Заметка</option>
-        </select>
-      </div>
-      <div class="reminder-row">
-        <select id="remRepeat">
-          <option value="daily">Каждый день</option>
-          <option value="weekdays">По будням</option>
-          <option value="weekends">По выходным</option>
-        </select>
-        <button class="secondary" onclick="addReminder()">+ Добавить</button>
-      </div>
-      <div style="font-size:0.78em; color:var(--muted); margin-top:8px;">
-        Интервальное напоминание для воды: каждые N часов (пока приложение открыто).
-      </div>
-      <div class="reminder-row" style="margin-top:8px;">
-        <input type="number" id="waterInterval" placeholder="Каждые N часов" min="1" max="12" />
-        <button class="secondary" onclick="setWaterInterval()">Включить</button>
-        <button class="secondary" onclick="clearWaterInterval()">Выкл</button>
-      </div>
-      <div id="intervalStatus" style="font-size:0.8em; color:var(--muted);"></div>
+    <div class="reminder-row">
+      <select id="remRepeat">
+        <option value="daily">Ежедневно</option>
+        <option value="weekdays">По будням</option>
+        <option value="weekends">По выходным</option>
+      </select>
+      <select id="remInterval">
+        <option value="0">Без интервала</option>
+        <option value="60">Каждый час</option>
+        <option value="120">Каждые 2 часа</option>
+        <option value="180">Каждые 3 часа</option>
+      </select>
     </div>
-    <div class="section-title">⏰ Мои напоминания</div>
-    <div id="remindersList"></div>
+    <button class="primary" onclick="addReminder()">Добавить напоминание</button>
   </div>
+  <div class="section-title">⏰ Мои напоминания</div>
+  <div id="remindersList"></div>
+</div>
 
-  <div class="toast" id="toast"></div>
+<!-- АНАЛИТИКА -->
+<div id="tab-analytics" class="hide">
+  <div id="analyticsContent"></div>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-title">Меню</div>
+  <button class="drawer-item" onclick="showTab('calendar')"><span class="di-emoji">📅</span> Календарь</button>
+  <button class="drawer-item" onclick="showTab('food')"><span class="di-emoji">🍴</span> Еда</button>
+  <button class="drawer-item" onclick="showTab('water')"><span class="di-emoji">💧</span> Вода</button>
+  <button class="drawer-item" onclick="showTab('mood')"><span class="di-emoji">😊</span> Настроение</button>
+  <button class="drawer-item" onclick="showTab('habits')"><span class="di-emoji">🎯</span> Привычки</button>
+  <button class="drawer-item" onclick="showTab('cycle')"><span class="di-emoji">🌸</span> Цикл</button>
+  <button class="drawer-item" onclick="showTab('notes')"><span class="di-emoji">📝</span> Заметки</button>
+  <button class="drawer-item" onclick="showTab('reminders')"><span class="di-emoji">⏰</span> Напоминания</button>
+  <button class="drawer-item" onclick="showTab('analytics')"><span class="di-emoji">📊</span> Аналитика</button>
+</div>
+
+<!-- MODAL ДНЯ -->
+<div class="modal-overlay" id="dayModal" onclick="if(event.target===this)closeDayModal()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="dayModalTitle"></h3>
+      <button class="modal-close" onclick="closeDayModal()">✕</button>
+    </div>
+    <div id="dayModalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
-  const KEYS = { food:'odFoodEntries', water:'odWaterEntries', notes:'odNotes', reminders:'odReminders', drinks:'odDrinks', templates:'odTemplates', interval:'odWaterInterval' };
-  const WATER_GOAL = 1600;
-  const DEFAULT_DRINKS = [
-    { name:'Вода', alcohol:false }, { name:'Чай', alcohol:false }, { name:'Кофе', alcohol:false },
-    { name:'Сок', alcohol:false }, { name:'Молоко', alcohol:false }, { name:'Морс', alcohol:false },
-    { name:'Газировка', alcohol:false }, { name:'Другое', alcohol:false }
+// ===== ХРАНИЛИЩЕ =====
+const KEYS = {
+  food:'odFoodEntries', water:'odWaterEntries', notes:'odNotes', reminders:'odReminders',
+  mood:'odMoodEntries', habits:'odHabits', habitLog:'odHabitLog',
+  cycleDays:'odCycleDays', cycleSettings:'odCycleSettings',
+  drinks:'odDrinks', templates:'odTemplates'
+};
+const WATER_GOAL = 1600;
+const DEFAULT_DRINKS = ['Вода','Чай','Кофе','Сок','Молоко','Морс','Газировка','Другое'];
+const MOOD_COLORS = {1:'#e05555',2:'#f5a623',3:'#b0a89a',4:'#7cc47c',5:'#4a9a4a'};
+
+function load(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch(e) { return []; } }
+function save(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+function escapeHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function dateStr(iso) { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function formatTime(iso) { return new Date(iso).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }); }
+
+// ===== ФОН / ТЕМА =====
+function updateSky() {
+  const h = new Date().getHours();
+  const sky = document.getElementById('sky');
+  let cls = 'day';
+  if (h >= 6 && h < 11) cls = 'morning';
+  else if (h >= 11 && h < 17) cls = 'day';
+  else if (h >= 17 && h < 22) cls = 'evening';
+  else cls = 'night';
+  sky.className = cls;
+  const stars = document.getElementById('stars');
+  if (cls === 'night') { stars.classList.add('on'); makeStars(); } else stars.classList.remove('on');
+}
+function makeStars() {
+  const s = document.getElementById('stars');
+  if (s.children.length) return;
+  for (let i = 0; i < 60; i++) {
+    const d = document.createElement('div');
+    d.className = 'star-dot';
+    d.style.left = Math.random() * 100 + '%';
+    d.style.top = Math.random() * 60 + '%';
+    s.appendChild(d);
+  }
+}
+function makeClouds() {
+  const c = document.getElementById('clouds');
+  const positions = [
+    {top:'12%', left:'8%', w:'120px', h:'38px'},
+    {top:'22%', left:'60%', w:'150px', h:'46px'},
+    {top:'38%', left:'25%', w:'100px', h:'32px'},
+    {top:'55%', left:'70%', w:'130px', h:'40px'},
+    {top:'70%', left:'10%', w:'110px', h:'34px'}
   ];
+  positions.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'cloud';
+    d.style.top = p.top; d.style.left = p.left; d.style.width = p.w; d.style.height = p.h;
+    c.appendChild(d);
+  });
+}
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+  document.getElementById('themeColorMeta').setAttribute('content', theme === 'dark' ? '#171412' : '#c0704a');
+  updateSky();
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', cur);
+  applyTheme(cur);
+}
+(function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved) applyTheme(saved);
+  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme('dark');
+  else applyTheme('light');
+})();
 
-  function load(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch(e) { return []; } }
-  function save(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
-  function escapeHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
-  function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
-  function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
-  function dateStr(iso) { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
-  function formatTime(iso) { return new Date(iso).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }); }
+// ===== ЧАСЫ =====
+function updateClock() {
+  const now = new Date();
+  const d = now.toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' });
+  const wd = now.toLocaleDateString('ru-RU', { weekday:'long' });
+  document.getElementById('dateLine').textContent = `${d}, ${wd}`;
+  document.getElementById('timeLine').textContent = now.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' });
+}
+setInterval(() => { updateClock(); updateSky(); }, 30000);
 
-  // ===== ТЕМА =====
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
-    document.getElementById('themeColorMeta').setAttribute('content', theme === 'dark' ? '#171412' : '#c0704a');
+// ===== СЛОИ КАЛЕНДАРЯ =====
+let layers = { period:true, sex:false, mood:true, habit:true, water:false };
+(function initLayers() {
+  const saved = localStorage.getItem('calLayers');
+  if (saved) { try { layers = JSON.parse(saved); } catch(e){} }
+  document.querySelectorAll('.layer-btn').forEach(b => {
+    b.classList.toggle('active', !!layers[b.dataset.layer]);
+  });
+})();
+function toggleLayer(name) {
+  layers[name] = !layers[name];
+  localStorage.setItem('calLayers', JSON.stringify(layers));
+  document.querySelectorAll('.layer-btn').forEach(b => b.classList.toggle('active', !!layers[b.dataset.layer]));
+  renderCalendar();
+}
+
+// ===== ВКЛАДКИ =====
+let currentTab = 'calendar';
+function showTab(name) {
+  currentTab = name;
+  ['calendar','food','water','mood','habits','cycle','notes','reminders','analytics'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.classList.toggle('hide', t !== name);
+  });
+  document.getElementById('layerButtons').classList.toggle('hide', name !== 'calendar');
+  closeDrawer();
+  if (name === 'calendar') renderCalendar();
+  if (name === 'food') { renderTemplates(); renderFoodEntries(); }
+  if (name === 'water') { renderDrinksSelect(); renderWater(); }
+  if (name === 'mood') renderMoodEntries();
+  if (name === 'habits') { renderHabits(); }
+  if (name === 'cycle') { renderCycle(); }
+  if (name === 'notes') renderNotes();
+  if (name === 'reminders') renderReminders();
+  if (name === 'analytics') renderAnalytics();
+}
+function openDrawer() { document.getElementById('drawer').classList.add('open'); document.getElementById('drawerOverlay').classList.add('open'); }
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); }
+
+// ===== КАЛЕНДАРЬ =====
+let calYear, calMonth;
+function renderCalendar() {
+  if (calYear === undefined) { const d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); }
+  document.getElementById('calTitle').textContent = new Date(calYear, calMonth).toLocaleDateString('ru-RU', { month:'long', year:'numeric' });
+  const grid = document.getElementById('calGrid');
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const startOffset = (firstDay + 6) % 7;
+  let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<div class="cal-day">${d}</div>`).join('');
+  for (let i = 0; i < startOffset; i++) html += '<div class="cal-cell empty"></div>';
+  const today = todayStr();
+
+  const cycleDays = load(KEYS.cycleDays);
+  const mood = load(KEYS.mood);
+  const habits = load(KEYS.habits);
+  const habitLog = load(KEYS.habitLog);
+  const water = load(KEYS.water);
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cls = ['cal-cell'];
+    if (ds === today) cls.push('today');
+
+    const cd = cycleDays.find(x => x.date === ds);
+    const isPeriod = cd && cd.period;
+    if (layers.period && isPeriod) cls.push('period');
+
+    let marks = '';
+    if (layers.sex && cd && cd.sex && cd.sex !== 'none') {
+      marks += cd.sex === 'penetration' ? '❤️' : '💗';
+    }
+    if (layers.habit) {
+      const active = habits.filter(h => h.start <= ds && h.end >= ds);
+      if (active.length) {
+        const doneCount = active.filter(h => (habitLog[h.id] || {})[ds] === 'done').length;
+        if (doneCount === active.length) marks += '✓';
+        else if (doneCount > 0) marks += `${doneCount}/${active.length}`;
+      }
+    }
+    if (layers.water) {
+      const wTotal = water.filter(w => dateStr(w.date) === ds).reduce((s,w) => s + w.volume, 0);
+      if (wTotal >= WATER_GOAL) marks += '💧';
+    }
+
+    let moodDot = '';
+    if (layers.mood) {
+      const dayMoods = mood.filter(m => dateStr(m.date) === ds);
+      if (dayMoods.length) {
+        const avg = dayMoods.reduce((s,m) => s + m.value, 0) / dayMoods.length;
+        const color = MOOD_COLORS[Math.round(avg)] || '#b0a89a';
+        moodDot = `<span class="mood-dot" style="background:${color}"></span>`;
+      }
+    }
+
+    html += `<div class="${cls.join(' ')}" onclick="openDay('${ds}')">
+      ${moodDot}
+      <span class="num">${d}</span>
+      ${marks ? `<span class="cell-marks">${marks}</span>` : ''}
+    </div>`;
   }
-  function toggleTheme() {
-    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('theme', cur); applyTheme(cur);
-  }
-  (function initTheme() {
-    const saved = localStorage.getItem('theme');
-    if (saved) applyTheme(saved);
-    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme('dark');
-    else applyTheme('light');
-  })();
+  grid.innerHTML = html;
+}
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
 
-  // ===== ВКЛАДКИ =====
-  function showTab(name) {
-    ['food','water','analytics','calendar','notes','reminders'].forEach(t => document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none');
-    document.querySelectorAll('.tab').forEach((b, i) => { const names = ['food','water','analytics','calendar','notes','reminders']; b.classList.toggle('active', names[i] === name); });
-    if (name === 'analytics') renderAnalytics();
-    if (name === 'calendar') renderCalendar();
-    if (name === 'water') { renderWater(); refreshDrinkSelect(); }
-    if (name === 'food') renderFoodEntries();
-    if (name === 'notes') renderNotes();
-    if (name === 'reminders') { renderReminders(); updateIntervalStatus(); }
+// ===== МОДАЛКА ДНЯ =====
+function openDay(ds) {
+  const d = new Date(ds + 'T12:00:00');
+  const title = d.toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric', weekday:'long' });
+  document.getElementById('dayModalTitle').textContent = title;
+
+  const food = load(KEYS.food).filter(e => dateStr(e.date) === ds);
+  const water = load(KEYS.water).filter(w => dateStr(w.date) === ds);
+  const mood = load(KEYS.mood).filter(m => dateStr(m.date) === ds);
+  const habits = load(KEYS.habits).filter(h => h.start <= ds && h.end >= ds);
+  const habitLog = load(KEYS.habitLog);
+  const cd = load(KEYS.cycleDays).find(x => x.date === ds);
+
+  const totalWater = water.reduce((s,w) => s + w.volume, 0);
+
+  let html = `<div class="day-jump">
+    <button onclick="closeDayModal();showTab('food')">🍴 Еда</button>
+    <button onclick="closeDayModal();showTab('water')">💧 Вода</button>
+    <button onclick="closeDayModal();showTab('mood')">😊 Настроение</button>
+    <button onclick="closeDayModal();showTab('habits')">🎯 Привычки</button>
+    <button onclick="closeDayModal();showTab('cycle')">🌸 Цикл</button>
+  </div>`;
+
+  html += `<div class="day-section"><div class="day-section-title">🍴 Еда (${food.length})</div>`;
+  if (food.length) food.forEach(e => html += `<div class="day-item">${formatTime(e.date)} · ${escapeHtml(e.food)} · голод ${e.hunger}/5, сытость ${e.satiety}/5</div>`);
+  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет записей</div>`;
+  html += `</div>`;
+
+  html += `<div class="day-section"><div class="day-section-title">💧 Вода (${totalWater} мл)</div>`;
+  if (water.length) water.forEach(w => html += `<div class="day-item">${formatTime(w.date)} · ${escapeHtml(w.type)} · ${w.volume} мл${w.alcohol?' 🍷':''}</div>`);
+  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет записей</div>`;
+  html += `</div>`;
+
+  html += `<div class="day-section"><div class="day-section-title">😊 Настроение</div>`;
+  if (mood.length) mood.forEach(m => {
+    const emo = ['😞','😕','😐','🙂','😄'][m.value-1];
+    html += `<div class="day-item">${m.timeOfDay} · ${emo}${m.reasons && m.reasons.length ? ' · ' + m.reasons.join(', ') : ''}${m.note ? ' — ' + escapeHtml(m.note) : ''}</div>`;
+  });
+  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет отметок</div>`;
+  html += `</div>`;
+
+  html += `<div class="day-section"><div class="day-section-title">🎯 Привычки</div>`;
+  if (habits.length) habits.forEach(h => {
+    const st = (habitLog[h.id] || {})[ds];
+    html += `<div class="day-item">${escapeHtml(h.name)} — ${st === 'done' ? '✓ выполнено' : st === 'missed' ? 'пропуск' : 'не отмечено'}</div>`;
+  });
+  else html += `<div class="day-item" style="border-left-color:var(--muted);">Нет активных привычек</div>`;
+  html += `</div>`;
+
+  if (cd) {
+    html += `<div class="day-section"><div class="day-section-title">🌸 Цикл</div>`;
+    if (cd.period) html += `<div class="day-item">Месячные</div>`;
+    if (cd.sex && cd.sex !== 'none') html += `<div class="day-item">${cd.sex === 'penetration' ? '❤️ С проникновением' : '💗 Без проникновения'}</div>`;
+    if (cd.arousal) html += `<div class="day-item">Возбуждение: ${cd.arousal === 'yes' && cd.arousalLevel ? cd.arousalLevel + '/5' : 'да'}</div>`;
+    if (cd.symptoms && cd.symptoms.length) html += `<div class="day-item">Симптомы: ${cd.symptoms.join(', ')}</div>`;
+    if (cd.note) html += `<div class="day-item">${escapeHtml(cd.note)}</div>`;
+    html += `</div>`;
   }
 
-  // ===== ЕДА =====
-  let hungerVal = 0, satietyVal = 0;
-  let selectedTriggers = new Set();
-  let selectedMealType = '';
-  document.querySelectorAll('#hungerScale .scale-btn').forEach(b => b.addEventListener('click', () => { hungerVal = parseInt(b.dataset.v); document.querySelectorAll('#hungerScale .scale-btn').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) <= hungerVal)); }));
-  document.querySelectorAll('#satietyScale .scale-btn').forEach(b => b.addEventListener('click', () => { satietyVal = parseInt(b.dataset.v); document.querySelectorAll('#satietyScale .scale-btn').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) <= satietyVal)); }));
-  document.querySelectorAll('#triggerChips .chip').forEach(c => c.addEventListener('click', () => { const v = c.dataset.v; if (selectedTriggers.has(v)) { selectedTriggers.delete(v); c.classList.remove('active'); } else { selectedTriggers.add(v); c.classList.add('active'); } }));
-  document.querySelectorAll('#mealTypeChips .chip').forEach(c => c.addEventListener('click', () => {
+  document.getElementById('dayModalBody').innerHTML = html;
+  document.getElementById('dayModal').classList.add('open');
+}
+function closeDayModal() { document.getElementById('dayModal').classList.remove('open'); }
+
+// ===== ЕДА =====
+let hungerVal = 0, satietyVal = 0, selectedTriggers = new Set();
+document.querySelectorAll('#hungerScale .scale-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    hungerVal = parseInt(b.dataset.v);
+    document.querySelectorAll('#hungerScale .scale-btn').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) <= hungerVal));
+  });
+});
+document.querySelectorAll('#satietyScale .scale-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    satietyVal = parseInt(b.dataset.v);
+    document.querySelectorAll('#satietyScale .scale-btn').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) <= satietyVal));
+  });
+});
+document.querySelectorAll('#triggerChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
     const v = c.dataset.v;
-    if (selectedMealType === v) { selectedMealType = ''; c.classList.remove('active'); }
-    else { selectedMealType = v; document.querySelectorAll('#mealTypeChips .chip').forEach(x => x.classList.remove('active')); c.classList.add('active'); }
-  }));
+    if (selectedTriggers.has(v)) { selectedTriggers.delete(v); c.classList.remove('active'); }
+    else { selectedTriggers.add(v); c.classList.add('active'); }
+  });
+});
 
-  function addFoodEntry() {
-    const food = document.getElementById('foodInput').value.trim();
-    const feelings = document.getElementById('feelingsInput').value.trim();
-    if (!food) { showToast('Напиши, что съела 🙂'); return; }
-    if (!hungerVal) { showToast('Оцени голод до еды'); return; }
-    if (!satietyVal) { showToast('Оцени сытость после еды'); return; }
-    if (selectedTriggers.size === 0) { showToast('Выбери, что подтолкнуло к еде'); return; }
-    const entries = load(KEYS.food);
-    entries.push({ id: Date.now().toString(), date: new Date().toISOString(), food, feelings, hunger: hungerVal, satiety: satietyVal, triggers: Array.from(selectedTriggers), mealType: selectedMealType });
-    save(KEYS.food, entries);
-    document.getElementById('foodInput').value = ''; document.getElementById('feelingsInput').value = '';
-    hungerVal = 0; satietyVal = 0; selectedTriggers.clear(); selectedMealType = '';
-    document.querySelectorAll('.scale-btn').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('#triggerChips .chip, #mealTypeChips .chip').forEach(c => c.classList.remove('active'));
-    showToast('Запись сохранена ✅'); renderFoodEntries();
-  }
-  function isMindful(e) { return e.hunger >= 3 && e.triggers.includes('hunger'); }
-  function isOverfull(e) { return e.satiety >= 5; }
-  function isEatingWithoutHunger(e) { return e.hunger <= 2 && !e.triggers.includes('hunger'); }
+function addFoodEntry() {
+  const food = document.getElementById('foodInput').value.trim();
+  const feelings = document.getElementById('feelingsInput').value.trim();
+  const foodType = document.getElementById('foodType').value;
+  if (!food) { showToast('Напиши, что съела 🙂'); return; }
+  if (!hungerVal) { showToast('Оцени голод до еды'); return; }
+  if (!satietyVal) { showToast('Оцени сытость после еды'); return; }
+  if (selectedTriggers.size === 0) { showToast('Выбери, что подтолкнуло к еде'); return; }
+  const entries = load(KEYS.food);
+  entries.push({ id: Date.now().toString(), date: new Date().toISOString(), food, foodType, feelings, hunger: hungerVal, satiety: satietyVal, triggers: Array.from(selectedTriggers) });
+  save(KEYS.food, entries);
+  document.getElementById('foodInput').value = '';
+  document.getElementById('feelingsInput').value = '';
+  hungerVal = 0; satietyVal = 0; selectedTriggers.clear();
+  document.querySelectorAll('#hungerScale .scale-btn, #satietyScale .scale-btn').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('#triggerChips .chip').forEach(c => c.classList.remove('active'));
+  showToast('Запись сохранена ✅');
+  renderFoodEntries();
+}
+function isMindful(e) { return e.hunger >= 3 && e.triggers.includes('hunger'); }
+function isOverfull(e) { return e.satiety >= 5; }
+function isEatingWithoutHunger(e) { return e.hunger <= 2 && !e.triggers.includes('hunger'); }
 
-  function renderFoodEntries() {
-    const entries = load(KEYS.food);
-    const q = (document.getElementById('foodSearch').value || '').toLowerCase();
-    let filtered = entries.slice().sort((a,b) => new Date(b.date) - new Date(a.date));
-    if (q) filtered = filtered.filter(e => (e.food + ' ' + (e.feelings || '')).toLowerCase().includes(q));
-    filtered = filtered.slice(0, 40);
-    const container = document.getElementById('foodEntries');
-    if (filtered.length === 0) { container.innerHTML = '<div class="empty">' + (q ? 'Ничего не найдено' : 'Пока нет записей о еде') + '</div>'; return; }
-    const mealLabels = { breakfast:'🌅 Завтрак', lunch:'☀️ Обед', dinner:'🌙 Ужин', snack:'🍎 Перекус' };
-    container.innerHTML = filtered.map(e => {
-      let cls = '';
-      if (isMindful(e)) cls = 'mindful'; else if (isOverfull(e)) cls = 'overfull'; else if (isEatingWithoutHunger(e)) cls = 'emotional';
-      const map = { hunger:'🍽️ Голод', stress:'😰 Стресс', boredom:'😴 Скука', habit:'🔁 Привычка', time:'🕐 Время', tired:'🥱 Усталость', social:'👥 Компания', craving:'😋 Желание' };
-      const triggers = e.triggers.map(t => map[t] || t);
-      const badges = [];
-      if (isMindful(e)) badges.push('<span class="badge green">✓ Осознанно</span>');
-      if (isOverfull(e)) badges.push('<span class="badge orange">⚠️ Переедание</span>');
-      if (isEatingWithoutHunger(e)) badges.push('<span class="badge red">✗ Без голода</span>');
-      return `<div class="entry ${cls}">
-        <button class="delete-btn" onclick="deleteFood('${e.id}')">✕</button>
-        <div class="time">${formatTime(e.date)}${e.mealType ? ' · ' + (mealLabels[e.mealType] || '') : ''}</div>
-        <div class="food">🍴 ${escapeHtml(e.food)}</div>
-        ${e.feelings ? `<div class="feelings">${escapeHtml(e.feelings)}</div>` : ''}
-        <div class="meta"><span class="badge">Голод: ${e.hunger}/5</span><span class="badge">Сытость: ${e.satiety}/5</span>${triggers.map(t => `<span class="badge">${t}</span>`).join('')}${badges.join('')}</div>
-      </div>`;
-    }).join('');
-  }
-  function deleteFood(id) { if (!confirm('Удалить запись?')) return; save(KEYS.food, load(KEYS.food).filter(e => e.id !== id)); renderFoodEntries(); }
+function renderFoodEntries() {
+  const entries = load(KEYS.food);
+  const container = document.getElementById('foodEntries');
+  if (entries.length === 0) { container.innerHTML = '<div class="empty">Пока нет записей о еде</div>'; return; }
+  const sorted = entries.slice().sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 30);
+  container.innerHTML = sorted.map(e => {
+    let cls = '';
+    if (isMindful(e)) cls = 'mindful';
+    else if (isOverfull(e)) cls = 'overfull';
+    else if (isEatingWithoutHunger(e)) cls = 'emotional';
+    const map = { hunger:'🍽️ Голод', stress:'😰 Стресс', boredom:'😴 Скука', habit:'🔁 Привычка', time:'🕐 Время', tired:'🥱 Усталость', social:'👥 Компания', craving:'😋 Желание' };
+    const triggers = e.triggers.map(t => map[t] || t);
+    const badges = [];
+    if (isMindful(e)) badges.push('<span class="badge green">✓ Осознанно</span>');
+    if (isOverfull(e)) badges.push('<span class="badge orange">⚠️ Переедание</span>');
+    if (isEatingWithoutHunger(e)) badges.push('<span class="badge red">✗ Без голода</span>');
+    return `<div class="entry ${cls}">
+      <button class="delete-btn" onclick="deleteFood('${e.id}')">✕</button>
+      <div class="time">${formatTime(e.date)}${e.foodType ? ' · ' + e.foodType : ''}</div>
+      <div class="food">🍴 ${escapeHtml(e.food)}</div>
+      ${e.feelings ? `<div class="feelings">${escapeHtml(e.feelings)}</div>` : ''}
+      <div class="meta">
+        <span class="badge">Голод: ${e.hunger}/5</span>
+        <span class="badge">Сытость: ${e.satiety}/5</span>
+        ${triggers.map(t => `<span class="badge">${t}</span>`).join('')}
+        ${badges.join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+function deleteFood(id) {
+  if (!confirm('Удалить запись?')) return;
+  save(KEYS.food, load(KEYS.food).filter(e => e.id !== id));
+  renderFoodEntries();
+}
 
-  // ===== ШАБЛОНЫ =====
-  function renderTemplates() {
-    const templates = load(KEYS.templates);
-    const container = document.getElementById('templatesChips');
-    if (templates.length === 0) { container.innerHTML = ''; return; }
-    container.innerHTML = templates.map(t => `<span class="chip" onclick="useTemplate('${escapeHtml(t)}')">${escapeHtml(t)}</span>`).join('');
-  }
-  function useTemplate(name) { document.getElementById('foodInput').value = name; showToast('Шаблон подставлен'); }
-  function saveAsTemplate() {
-    const food = document.getElementById('foodInput').value.trim();
-    if (!food) { showToast('Сначала напиши блюдо'); return; }
-    const templates = load(KEYS.templates);
-    if (templates.includes(food)) { showToast('Такой шаблон уже есть'); return; }
-    templates.push(food); save(KEYS.templates, templates);
-    showToast('Шаблон сохранён 💾'); renderTemplates();
-  }
+// Шаблоны
+function saveTemplate() {
+  const food = document.getElementById('foodInput').value.trim();
+  if (!food) { showToast('Введи блюдо в поле'); return; }
+  const t = load(KEYS.templates);
+  if (!t.includes(food)) { t.push(food); save(KEYS.templates, t); }
+  showToast('Шаблон сохранён 💾');
+  renderTemplates();
+}
+function renderTemplates() {
+  const t = load(KEYS.templates);
+  const el = document.getElementById('templatesList');
+  if (!t.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div style="font-size:0.78em; color:var(--muted); margin-bottom:4px;">Шаблоны (клик — подставить):</div>' +
+    t.map(x => `<span class="chip" style="margin:2px;" onclick="pickTemplate('${escapeHtml(x)}')">${escapeHtml(x)}</span>`).join('');
+}
+function pickTemplate(name) { document.getElementById('foodInput').value = name; }
 
-  // ===== ВОДА =====
-  let selectedVolume = 0;
-  document.querySelectorAll('#volumeButtons .vol-btn').forEach(b => b.addEventListener('click', () => {
-    selectedVolume = parseInt(b.dataset.v);
-    document.querySelectorAll('#volumeButtons .vol-btn').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) === selectedVolume));
-    document.getElementById('waterVolume').value = selectedVolume;
-  }));
-  document.getElementById('waterVolume').addEventListener('input', () => {
-    const v = parseInt(document.getElementById('waterVolume').value);
-    if (v) { selectedVolume = 0; document.querySelectorAll('#volumeButtons .vol-btn').forEach(x => x.classList.remove('active')); }
+// ===== ВОДА =====
+let selectedVolume = 0;
+function renderDrinksSelect() {
+  const custom = load(KEYS.drinks);
+  const list = custom.length ? custom : DEFAULT_DRINKS;
+  const sel = document.getElementById('waterType');
+  const prev = sel.value;
+  sel.innerHTML = list.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+  if (prev && list.includes(prev)) sel.value = prev;
+}
+function addDrinkPrompt() {
+  const name = prompt('Название напитка (например: Глинтвейн, Вино, Какао):');
+  if (!name) return;
+  const custom = load(KEYS.drinks);
+  if (!custom.includes(name)) { custom.push(name); save(KEYS.drinks, custom); }
+  renderDrinksSelect();
+  document.getElementById('waterType').value = name;
+  showToast('Напиток добавлен');
+}
+function removeDrinkPrompt() {
+  const name = document.getElementById('waterType').value;
+  let custom = load(KEYS.drinks);
+  if (!custom.includes(name)) { showToast('Стандартные напитки удалить нельзя'); return; }
+  if (!confirm('Удалить напиток "' + name + '"?')) return;
+  custom = custom.filter(d => d !== name);
+  save(KEYS.drinks, custom);
+  renderDrinksSelect();
+}
+function renderQuickVol() {
+  const el = document.getElementById('quickVol');
+  const vals = [50,100,150,200,250,300,350,400,450,500];
+  el.innerHTML = vals.map(v => `<button data-v="${v}" onclick="pickVolume(${v})">${v}</button>`).join('');
+}
+function pickVolume(v) {
+  selectedVolume = (selectedVolume === v) ? 0 : v;
+  document.querySelectorAll('#quickVol button').forEach(b => b.classList.toggle('active', parseInt(b.dataset.v) === selectedVolume));
+  if (selectedVolume) document.getElementById('waterVolume').value = selectedVolume;
+}
+function todayWaterEntries() { return load(KEYS.water).filter(w => dateStr(w.date) === todayStr()); }
+function renderWater() {
+  const todays = todayWaterEntries();
+  const total = todays.reduce((s,w) => s + w.volume, 0);
+  const pct = Math.min(100, Math.round(total / WATER_GOAL * 100));
+  document.getElementById('waterFill').style.height = pct + '%';
+  document.getElementById('waterAmount').textContent = `${total} / ${WATER_GOAL} мл`;
+  document.getElementById('waterAmount').style.color = total >= WATER_GOAL ? 'var(--green)' : 'var(--water2)';
+  const list = document.getElementById('waterList');
+  if (todays.length === 0) { list.innerHTML = '<div class="empty">Сегодня ещё не пила — добавь первый стакан 💧</div>'; return; }
+  list.innerHTML = todays.slice().reverse().map(w => `
+    <div class="water-item">
+      <div><span class="w-time">${formatTime(w.date)}</span> <span class="w-type">${escapeHtml(w.type)}</span>${w.alcohol?' 🍷':''}</div>
+      <div><span class="w-amount">${w.volume} мл</span> <button class="w-del" onclick="deleteWater('${w.id}')">✕</button></div>
+    </div>`).join('');
+}
+function addWater() {
+  const type = document.getElementById('waterType').value;
+  let volume = parseInt(document.getElementById('waterVolume').value);
+  if (!volume) volume = selectedVolume;
+  if (!volume || volume < 10) { showToast('Укажи объём (мл)'); return; }
+  const alcohol = document.getElementById('waterAlcohol').checked;
+  const entries = load(KEYS.water);
+  entries.push({ id: Date.now().toString(), date: new Date().toISOString(), type, volume, alcohol });
+  save(KEYS.water, entries);
+  document.getElementById('waterVolume').value = '';
+  document.getElementById('waterAlcohol').checked = false;
+  selectedVolume = 0;
+  document.querySelectorAll('#quickVol button').forEach(b => b.classList.remove('active'));
+  showToast('Добавлено 💧');
+  renderWater();
+}
+function deleteWater(id) { save(KEYS.water, load(KEYS.water).filter(w => w.id !== id)); renderWater(); }
+
+// ===== НАСТРОЕНИЕ =====
+let moodValue = 0, moodTime = 'Утро', moodReasons = new Set();
+document.querySelectorAll('#moodTimes button').forEach(b => {
+  b.addEventListener('click', () => {
+    moodTime = b.dataset.t;
+    document.querySelectorAll('#moodTimes button').forEach(x => x.classList.toggle('active', x.dataset.t === moodTime));
+  });
+});
+document.querySelectorAll('#moodScale .mood-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    moodValue = parseInt(b.dataset.v);
+    document.querySelectorAll('#moodScale .mood-btn').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) === moodValue));
+  });
+});
+document.querySelectorAll('#moodChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    const v = c.dataset.v;
+    if (moodReasons.has(v)) { moodReasons.delete(v); c.classList.remove('active'); }
+    else { moodReasons.add(v); c.classList.add('active'); }
+  });
+});
+function addMood() {
+  if (!moodValue) { showToast('Оцени настроение'); return; }
+  const note = document.getElementById('moodNote').value.trim();
+  const entries = load(KEYS.mood);
+  entries.push({ id: Date.now().toString(), date: new Date().toISOString(), timeOfDay: moodTime, value: moodValue, reasons: Array.from(moodReasons), note });
+  save(KEYS.mood, entries);
+  moodValue = 0; moodReasons.clear();
+  document.getElementById('moodNote').value = '';
+  document.querySelectorAll('#moodScale .mood-btn').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('#moodChips .chip').forEach(c => c.classList.remove('active'));
+  showToast('Настроение сохранено 😊');
+  renderMoodEntries();
+}
+function renderMoodEntries() {
+  const entries = load(KEYS.mood);
+  const container = document.getElementById('moodEntries');
+  if (entries.length === 0) { container.innerHTML = '<div class="empty">Пока нет отметок настроения</div>'; return; }
+  const emojis = ['😞','😕','😐','🙂','😄'];
+  const sorted = entries.slice().sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 30);
+  container.innerHTML = sorted.map(m => `
+    <div class="mood-entry">
+      <button class="delete-btn" onclick="deleteMood('${m.id}')">✕</button>
+      <div class="m-date">${new Date(m.date).toLocaleDateString('ru-RU', { day:'numeric', month:'long' })} · ${m.timeOfDay}</div>
+      <span class="m-emoji">${emojis[m.value-1]}</span>
+      ${m.reasons && m.reasons.length ? `<div class="m-reasons">${m.reasons.join(', ')}</div>` : ''}
+      ${m.note ? `<div class="m-reasons">${escapeHtml(m.note)}</div>` : ''}
+    </div>`).join('');
+}
+function deleteMood(id) { if (!confirm('Удалить?')) return; save(KEYS.mood, load(KEYS.mood).filter(m => m.id !== id)); renderMoodEntries(); }
+
+// ===== ПРИВЫЧКИ =====
+let habitDuration = 0;
+function pickHabitTemplate(name) { document.getElementById('habitName').value = name; }
+document.querySelectorAll('#habitDuration button').forEach(b => {
+  b.addEventListener('click', () => {
+    habitDuration = parseInt(b.dataset.d);
+    document.querySelectorAll('#habitDuration button').forEach(x => x.classList.toggle('active', parseInt(x.dataset.d) === habitDuration));
+    document.getElementById('habitEndDate').value = '';
+  });
+});
+function addHabit() {
+  const name = document.getElementById('habitName').value.trim();
+  if (!name) { showToast('Введи название привычки'); return; }
+  let end;
+  const endDateVal = document.getElementById('habitEndDate').value;
+  if (endDateVal) end = endDateVal;
+  else if (habitDuration) {
+    const d = new Date(); d.setDate(d.getDate() + habitDuration - 1);
+    end = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  } else { showToast('Выбери срок или дату окончания'); return; }
+  const miniGoal = parseInt(document.getElementById('habitMiniGoal').value) || 0;
+  const color = document.getElementById('habitColor').value || '#c0704a';
+  const habits = load(KEYS.habits);
+  habits.push({ id: Date.now().toString(), name, start: todayStr(), end, miniGoal, color, createdAt: new Date().toISOString() });
+  save(KEYS.habits, habits);
+  document.getElementById('habitName').value = '';
+  document.getElementById('habitEndDate').value = '';
+  document.getElementById('habitMiniGoal').value = '';
+  habitDuration = 0;
+  document.querySelectorAll('#habitDuration button').forEach(x => x.classList.remove('active'));
+  showToast('Привычка добавлена 🎯');
+  renderHabits();
+}
+function getHabitDates(h) {
+  const dates = [];
+  let cur = new Date(h.start + 'T12:00:00');
+  const end = new Date(h.end + 'T12:00:00');
+  while (cur <= end) {
+    dates.push(cur.getFullYear() + '-' + String(cur.getMonth()+1).padStart(2,'0') + '-' + String(cur.getDate()).padStart(2,'0'));
+    cur.setDate(cur.getDate() + 1);
+  }
+  return dates;
+}
+function habitStreak(h, log) {
+  const dates = getHabitDates(h);
+  const today = todayStr();
+  let streak = 0;
+  for (let i = dates.length - 1; i >= 0; i--) {
+    if (dates[i] > today) continue;
+    if ((log[h.id] || {})[dates[i]] === 'done') streak++;
+    else break;
+  }
+  return streak;
+}
+function renderHabits() {
+  const habits = load(KEYS.habits);
+  const log = load(KEYS.habitLog);
+  const activeEl = document.getElementById('habitsList');
+  const archiveEl = document.getElementById('habitsArchive');
+  const today = todayStr();
+  const active = habits.filter(h => h.end >= today);
+  const archived = habits.filter(h => h.end < today);
+
+  if (!active.length) activeEl.innerHTML = '<div class="empty">Нет активных привычек</div>';
+  else activeEl.innerHTML = active.map(h => {
+    const dates = getHabitDates(h);
+    const doneCount = dates.filter(d => (log[h.id] || {})[d] === 'done').length;
+    const streak = habitStreak(h, log);
+    const miniGoal = h.miniGoal || 0;
+    return `<div class="habit-card" style="border-left-color:${h.color};">
+      <div class="habit-head">
+        <span class="habit-name">${escapeHtml(h.name)}</span>
+        ${streak > 0 ? `<span class="habit-streak">🔥 ${streak} дн.</span>` : ''}
+      </div>
+      <div class="habit-grid">
+        ${dates.map(d => {
+          const st = (log[h.id] || {})[d];
+          const isFuture = d > today;
+          const cls = ['habit-cell'];
+          if (st === 'done') cls.push('done');
+          if (st === 'missed') cls.push('missed');
+          if (d === today) cls.push('today');
+          if (isFuture) cls.push('future');
+          const dayNum = parseInt(d.split('-')[2]);
+          return `<div class="${cls.join(' ')}" onclick="${isFuture ? '' : `toggleHabit('${h.id}','${d}')`}" title="${d}">${dayNum}</div>`;
+        }).join('')}
+      </div>
+      <div class="habit-progress">Выполнено: ${doneCount}/${dates.length}${miniGoal ? ` · мини-цель: ${doneCount}/${miniGoal}` : ''}</div>
+      ${h.reason ? `<div class="reason-badge">Причина пропуска: ${escapeHtml(h.reason)}</div>` : ''}
+      <div class="habit-actions">
+        <button class="secondary" onclick="extendHabit('${h.id}')">Продлить</button>
+        <button class="secondary" onclick="deleteHabit('${h.id}')">Удалить</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  if (!archived.length) archiveEl.innerHTML = '<div class="empty">Пока нет завершённых привычек</div>';
+  else archiveEl.innerHTML = archived.map(h => {
+    const dates = getHabitDates(h);
+    const doneCount = dates.filter(d => (log[h.id] || {})[d] === 'done').length;
+    return `<div class="habit-card" style="border-left-color:${h.color}; opacity:0.85;">
+      <div class="habit-head"><span class="habit-name">${escapeHtml(h.name)}</span></div>
+      <div class="habit-progress">Итог: ${doneCount}/${dates.length} (${Math.round(doneCount/dates.length*100)}%)</div>
+      <div class="habit-actions">
+        <button class="secondary" onclick="extendHabit('${h.id}')">Повторить</button>
+        <button class="secondary" onclick="deleteHabit('${h.id}')">Удалить</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleHabit(habitId, date) {
+  const log = load(KEYS.habitLog);
+  if (!log[habitId]) log[habitId] = {};
+  const cur = log[habitId][date];
+  if (!cur) log[habitId][date] = 'done';
+  else if (cur === 'done') {
+    const reason = prompt('Причина пропуска (необязательно):', '');
+    log[habitId][date] = 'missed';
+    if (reason) {
+      const habits = load(KEYS.habits);
+      const h = habits.find(x => x.id === habitId);
+      if (h) { h.reason = reason; save(KEYS.habits, habits); }
+    }
+  } else { delete log[habitId][date]; }
+  save(KEYS.habitLog, log);
+  renderHabits();
+}
+function extendHabit(id) {
+  const days = parseInt(prompt('Продлить на сколько дней?', '14'));
+  if (!days) return;
+  const habits = load(KEYS.habits);
+  const h = habits.find(x => x.id === id);
+  if (!h) return;
+  const d = new Date(h.end + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  h.end = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  save(KEYS.habits, habits);
+  showToast('Продлено на ' + days + ' дн.');
+  renderHabits();
+}
+function deleteHabit(id) {
+  if (!confirm('Удалить привычку и её отметки?')) return;
+  save(KEYS.habits, load(KEYS.habits).filter(h => h.id !== id));
+  const log = load(KEYS.habitLog);
+  delete log[id];
+  save(KEYS.habitLog, log);
+  renderHabits();
+}
+
+// ===== ЦИКЛ =====
+let cycleSex = 'none', cycleArousal = 'no', cycleArousalLevel = 0, cycleSymptoms = new Set();
+function renderCycle() {
+  const settings = load(KEYS.cycleSettings);
+  const cycleLen = settings.length || 28;
+  const periodLen = settings.periodLen || 5;
+  document.getElementById('cycleLength').value = cycleLen;
+  document.getElementById('cyclePeriodLen').value = periodLen;
+
+  const days = load(KEYS.cycleDays).filter(d => d.period).sort((a,b) => a.date.localeCompare(b.date));
+  let lastStart = days.length ? days[days.length-1].date : null;
+  if (lastStart) {
+    const next = new Date(lastStart + 'T12:00:00'); next.setDate(next.getDate() + cycleLen);
+    const ov = new Date(lastStart + 'T12:00:00'); ov.setDate(ov.getDate() + Math.round(cycleLen/2));
+    document.getElementById('cycleInfo').innerHTML = `
+      <span class="cycle-chip">Последние: ${lastStart}</span>
+      <span class="cycle-chip">Следующие ~${next.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}</span>
+      <span class="cycle-chip">Овуляция ~${ov.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}</span>`;
+  } else {
+    document.getElementById('cycleInfo').innerHTML = `<span class="cycle-chip">Добавь отметки, чтобы видеть прогноз</span>`;
+  }
+  document.getElementById('cycleDayDate').value = todayStr();
+
+  document.querySelectorAll('#sexOptions .sex-opt').forEach(b => {
+    b.onclick = () => {
+      cycleSex = b.dataset.v;
+      document.querySelectorAll('#sexOptions .sex-opt').forEach(x => x.classList.toggle('active', x.dataset.v === cycleSex));
+    };
+  });
+  document.querySelectorAll('#arouseToggle button').forEach(b => {
+    b.onclick = () => {
+      cycleArousal = b.dataset.v;
+      document.querySelectorAll('#arouseToggle button').forEach(x => x.classList.toggle('active', x.dataset.v === cycleArousal));
+      document.getElementById('arouseScaleWrap').classList.toggle('hide', cycleArousal !== 'yes');
+    };
+  });
+  document.querySelectorAll('#arouseScale .scale-btn').forEach(b => {
+    b.onclick = () => {
+      cycleArousalLevel = parseInt(b.dataset.v);
+      document.querySelectorAll('#arouseScale .scale-btn').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) <= cycleArousalLevel));
+    };
+  });
+  document.querySelectorAll('#cycleSymptoms .chip').forEach(c => {
+    c.onclick = () => {
+      const v = c.dataset.v;
+      if (cycleSymptoms.has(v)) { cycleSymptoms.delete(v); c.classList.remove('active'); }
+      else { cycleSymptoms.add(v); c.classList.add('active'); }
+    };
   });
 
-  function getDrinks() { let d = load(KEYS.drinks); if (d.length === 0) { d = DEFAULT_DRINKS.slice(); save(KEYS.drinks, d); } return d; }
-  function refreshDrinkSelect() {
-    const drinks = getDrinks();
-    const select = document.getElementById('waterType');
-    const cur = select.value;
-    select.innerHTML = drinks.map(d => `<option value="${escapeHtml(d.name)}">${d.alcohol ? '🍷 ' : ''}${escapeHtml(d.name)}</option>`).join('');
-    if (cur && drinks.some(d => d.name === cur)) select.value = cur;
-  }
-  function toggleDrinkEditor() { const el = document.getElementById('drinkEditor'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
-  function addDrink() {
-    const name = document.getElementById('newDrinkName').value.trim();
-    const alcohol = document.getElementById('newDrinkAlcohol').checked;
-    if (!name) { showToast('Введи название'); return; }
-    const drinks = getDrinks();
-    if (drinks.some(d => d.name.toLowerCase() === name.toLowerCase())) { showToast('Уже есть такой напиток'); return; }
-    drinks.push({ name, alcohol }); save(KEYS.drinks, drinks);
-    document.getElementById('newDrinkName').value = ''; document.getElementById('newDrinkAlcohol').checked = false;
-    toggleDrinkEditor(); refreshDrinkSelect(); showToast('Напиток добавлен 💧');
-  }
+  const all = load(KEYS.cycleDays).sort((a,b) => b.date.localeCompare(a.date));
+  const el = document.getElementById('cycleDaysList');
+  if (!all.length) el.innerHTML = '';
+  else el.innerHTML = all.slice(0, 20).map(d => `
+    <div class="entry">
+      <div class="time">${d.date}</div>
+      <div class="food">${d.period ? '🌸 Месячные' : ''} ${d.sex && d.sex !== 'none' ? (d.sex === 'penetration' ? '❤️' : '💗') : ''} ${d.arousal === 'yes' ? 'Возбуждение' + (d.arousalLevel ? ' ' + d.arousalLevel + '/5' : '') : ''}</div>
+      ${d.symptoms && d.symptoms.length ? `<div class="feelings">${d.symptoms.join(', ')}</div>` : ''}
+      ${d.note ? `<div class="feelings">${escapeHtml(d.note)}</div>` : ''}
+    </div>`).join('');
+}
+function saveCycleSettings() {
+  const length = parseInt(document.getElementById('cycleLength').value) || 28;
+  const periodLen = parseInt(document.getElementById('cyclePeriodLen').value) || 5;
+  save(KEYS.cycleSettings, { length, periodLen });
+  showToast('Настройки сохранены');
+  renderCycle();
+}
+function saveCycleDay() {
+  const date = document.getElementById('cycleDayDate').value;
+  if (!date) { showToast('Выбери дату'); return; }
+  const period = confirm('Отметить месячные в этот день?');
+  const note = document.getElementById('cycleNote').value.trim();
+  const entries = load(KEYS.cycleDays);
+  const existing = entries.find(e => e.date === date);
+  const data = {
+    date,
+    period: period || (existing ? existing.period : false),
+    sex: cycleSex,
+    arousal: cycleArousal,
+    arousalLevel: cycleArousal === 'yes' ? cycleArousalLevel : 0,
+    symptoms: Array.from(cycleSymptoms),
+    note
+  };
+  const idx = entries.findIndex(e => e.date === date);
+  if (idx >= 0) entries[idx] = data; else entries.push(data);
+  save(KEYS.cycleDays, entries);
+  showToast('День сохранён 🌸');
+  renderCycle();
+}
 
-  function todayWaterEntries() { return load(KEYS.water).filter(w => dateStr(w.date) === todayStr()); }
-  function renderWater() {
-    const todays = todayWaterEntries();
-    const total = todays.reduce((s,w) => s + w.volume, 0);
-    const pct = Math.min(100, Math.round(total / WATER_GOAL * 100));
-    document.getElementById('waterFill').style.height = pct + '%';
-    document.getElementById('waterAmount').textContent = `${total} / ${WATER_GOAL} мл`;
-    document.getElementById('waterAmount').style.color = total >= WATER_GOAL ? 'var(--green)' : 'var(--water2)';
-    const list = document.getElementById('waterList');
-    if (todays.length === 0) { list.innerHTML = '<div class="empty">Сегодня ещё не пила — добавь первый стакан 💧</div>'; return; }
-    list.innerHTML = todays.slice().reverse().map(w => `
-      <div class="water-item ${w.alcohol ? 'alcohol' : ''}">
-        <div><span class="w-time">${formatTime(w.date)}</span> <span class="w-type">${w.alcohol ? '🍷 ' : ''}${escapeHtml(w.type)}</span></div>
-        <div><span class="w-amount">${w.volume} мл</span> <button class="w-del" onclick="deleteWater('${w.id}')">✕</button></div>
-      </div>`).join('');
-  }
-  function addWater() {
-    const type = document.getElementById('waterType').value;
-    const volume = parseInt(document.getElementById('waterVolume').value);
-    if (!volume || volume < 10) { showToast('Укажи объём (мл)'); return; }
-    const drinks = getDrinks();
-    const drink = drinks.find(d => d.name === type) || { name: type, alcohol: false };
-    const entries = load(KEYS.water);
-    entries.push({ id: Date.now().toString(), date: new Date().toISOString(), type, volume, alcohol: !!drink.alcohol });
-    save(KEYS.water, entries);
-    document.getElementById('waterVolume').value = ''; selectedVolume = 0;
-    document.querySelectorAll('#volumeButtons .vol-btn').forEach(x => x.classList.remove('active'));
-    showToast('Добавлено 💧'); renderWater();
-  }
-  function deleteWater(id) { save(KEYS.water, load(KEYS.water).filter(w => w.id !== id)); renderWater(); }
+// ===== ЗАМЕТКИ =====
+function addNote() {
+  const text = document.getElementById('noteInput').value.trim();
+  if (!text) { showToast('Напиши что-нибудь'); return; }
+  const notes = load(KEYS.notes);
+  notes.push({ id: Date.now().toString(), date: new Date().toISOString(), text });
+  save(KEYS.notes, notes);
+  document.getElementById('noteInput').value = '';
+  showToast('Заметка сохранена 📝');
+  renderNotes();
+}
+function renderNotes() {
+  const notes = load(KEYS.notes);
+  const q = (document.getElementById('noteSearch').value || '').toLowerCase();
+  const container = document.getElementById('notesList');
+  const filtered = notes.filter(n => !q || n.text.toLowerCase().includes(q));
+  if (filtered.length === 0) { container.innerHTML = '<div class="empty">Нет заметок</div>'; return; }
+  container.innerHTML = filtered.slice().sort((a,b) => new Date(b.date) - new Date(a.date)).map(n => `
+    <div class="note">
+      <button class="delete-btn" onclick="deleteNote('${n.id}')">✕</button>
+      <div class="n-date">${new Date(n.date).toLocaleString('ru-RU', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' })}</div>
+      <div class="n-text">${escapeHtml(n.text)}</div>
+    </div>`).join('');
+}
+function deleteNote(id) { if (!confirm('Удалить заметку?')) return; save(KEYS.notes, load(KEYS.notes).filter(n => n.id !== id)); renderNotes(); }
 
-  // ===== АНАЛИТИКА =====
-  function renderAnalytics() {
-    const food = load(KEYS.food), water = load(KEYS.water);
-    const container = document.getElementById('analyticsContent');
-    if (food.length === 0 && water.length === 0) { container.innerHTML = '<div class="empty">Пока нет данных для аналитики.</div>'; return; }
-    const mindful = food.filter(isMindful).length, overfull = food.filter(isOverfull).length, noHunger = food.filter(isEatingWithoutHunger).length;
-    const mindfulPct = food.length ? Math.round(mindful / food.length * 100) : 0;
-    const last7 = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(); d.setDate(d.getDate() - i);
-      const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-      const dayFood = food.filter(e => dateStr(e.date) === ds);
-      last7.push({ date: ds, label: d.toLocaleDateString('ru-RU', { day:'numeric', month:'short' }), count: dayFood.length, mindful: dayFood.filter(isMindful).length, avgSatiety: dayFood.length ? (dayFood.reduce((s,e) => s + e.satiety, 0) / dayFood.length) : 0 });
+// ===== НАПОМИНАНИЯ =====
+function addReminder() {
+  const time = document.getElementById('remTime').value;
+  const type = document.getElementById('remType').value;
+  const repeat = document.getElementById('remRepeat').value;
+  const interval = parseInt(document.getElementById('remInterval').value) || 0;
+  if (!time) { showToast('Укажи время'); return; }
+  const reminders = load(KEYS.reminders);
+  reminders.push({ id: Date.now().toString(), time, type, repeat, interval, lastFired: '' });
+  save(KEYS.reminders, reminders);
+  showToast('Напоминание добавлено ⏰');
+  renderReminders();
+}
+function renderReminders() {
+  const reminders = load(KEYS.reminders);
+  const container = document.getElementById('remindersList');
+  if (reminders.length === 0) { container.innerHTML = '<div class="empty">Нет напоминаний</div>'; return; }
+  const labels = { water:'💧 Вода', food:'🍴 Еда', mood:'😊 Настроение', habit:'🎯 Привычка', note:'📝 Заметка' };
+  const repLabels = { daily:'ежедневно', weekdays:'по будням', weekends:'по выходным' };
+  container.innerHTML = reminders.map(r => `
+    <div class="water-item">
+      <div><span class="w-time">${r.time}</span> <span class="w-type">${labels[r.type] || r.type}</span> · ${repLabels[r.repeat] || ''}${r.interval ? ` · каждые ${r.interval} мин` : ''}</div>
+      <button class="w-del" onclick="deleteReminder('${r.id}')">✕</button>
+    </div>`).join('');
+}
+function deleteReminder(id) { save(KEYS.reminders, load(KEYS.reminders).filter(r => r.id !== id)); renderReminders(); }
+
+setInterval(() => {
+  const reminders = load(KEYS.reminders);
+  const now = new Date();
+  const nowTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const today = todayStr();
+  const day = now.getDay();
+  let changed = false;
+  reminders.forEach(r => {
+    let match = r.time === nowTime;
+    if (r.repeat === 'weekdays' && (day === 0 || day === 6)) match = false;
+    if (r.repeat === 'weekends' && day !== 0 && day !== 6) match = false;
+    if (r.interval && r.lastFired) {
+      const last = new Date(r.lastFired);
+      if (now - last >= r.interval * 60000) match = true;
     }
-    // Сравнение недель
-    function weekStats(offsetWeeks) {
-      const now = new Date(); const start = new Date(now); start.setDate(now.getDate() - now.getDay() + 1 - offsetWeeks * 7); start.setHours(0,0,0,0);
-      const end = new Date(start); end.setDate(start.getDate() + 7);
-      const f = food.filter(e => { const d = new Date(e.date); return d >= start && d < end; });
-      const w = water.filter(x => { const d = new Date(x.date); return d >= start && d < end; });
-      return { food:f.length, mindful:f.filter(isMindful).length, waterMl:w.reduce((s,x) => s + x.volume, 0), waterCount:w.length };
+    if (match && r.lastFired !== today + nowTime) {
+      r.lastFired = today + nowTime; changed = true;
+      const labels = { water:'💧 Пора выпить воды!', food:'🍴 Время приёма пищи', mood:'😊 Как настроение?', habit:'🎯 Привычка ждёт!', note:'📝 Не забудь сделать заметку' };
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Осознанное питание', { body: labels[r.type] || 'Напоминание' });
+      } else showToast(labels[r.type] || 'Напоминание');
     }
-    const thisWeek = weekStats(0), lastWeek = weekStats(1);
-    const triggerCounts = {}; food.forEach(e => e.triggers.forEach(t => { triggerCounts[t] = (triggerCounts[t] || 0) + 1; }));
-    const triggerLabels = { hunger:'🍽️ Голод', stress:'😰 Стресс', boredom:'😴 Скука', habit:'🔁 Привычка', time:'🕐 Время', tired:'🥱 Усталость', social:'👥 Компания', craving:'😋 Желание' };
-    const sortedTriggers = Object.entries(triggerCounts).sort((a,b) => b[1]-a[1]);
-    const weekdays = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-    const byWeekday = { Вс:0, Пн:0, Вт:0, Ср:0, Чт:0, Пт:0, Сб:0 };
-    const byWeekdayMindful = { Вс:0, Пн:0, Вт:0, Ср:0, Чт:0, Пт:0, Сб:0 };
-    const weekdayTriggers = { Вс:{}, Пн:{}, Вт:{}, Ср:{}, Чт:{}, Пт:{}, Сб:{} };
-    food.forEach(e => { const wd = weekdays[new Date(e.date).getDay()]; byWeekday[wd]++; if (isMindful(e)) byWeekdayMindful[wd]++; e.triggers.forEach(t => { weekdayTriggers[wd][t] = (weekdayTriggers[wd][t] || 0) + 1; }); });
-    const hours = { 'Утро (6-12)':0, 'День (12-18)':0, 'Вечер (18-24)':0, 'Ночь (0-6)':0 };
-    const hoursMindful = { 'Утро (6-12)':0, 'День (12-18)':0, 'Вечер (18-24)':0, 'Ночь (0-6)':0 };
-    food.forEach(e => { const h = new Date(e.date).getHours(); let k = h >= 6 && h < 12 ? 'Утро (6-12)' : h >= 12 && h < 18 ? 'День (12-18)' : h >= 18 ? 'Вечер (18-24)' : 'Ночь (0-6)'; hours[k]++; if (isMindful(e)) hoursMindful[k]++; });
-    const waterLast7 = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(); d.setDate(d.getDate() - i);
-      const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-      const dayWater = water.filter(w => dateStr(w.date) === ds).reduce((s,w) => s + w.volume, 0);
-      waterLast7.push({ label: d.toLocaleDateString('ru-RU', { day:'numeric', month:'short' }), amount: dayWater });
-    }
-    const avgWater = Math.round(waterLast7.reduce((s,w) => s + w.amount, 0) / 7);
-    const alcoholEntries = water.filter(w => w.alcohol);
-    const alcoholTotal = alcoholEntries.reduce((s,w) => s + w.volume, 0);
+  });
+  if (changed) save(KEYS.reminders, reminders);
+}, 30000);
 
-    // Умные подсказки
-    const hints = [];
-    if (food.length >= 5) {
-      const worstDay = Object.entries(byWeekday).sort((a,b) => b[1]-a[1])[0];
-      if (worstDay && worstDay[1] > 0) {
-        const dayTriggers = Object.entries(weekdayTriggers[worstDay[0]]).sort((a,b) => b[1]-a[1])[0];
-        if (dayTriggers && dayTriggers[0] !== 'hunger' && dayTriggers[1] >= 2) {
-          hints.push(`По ${worstDay[0]} ты чаще ешь из-за: ${triggerLabels[dayTriggers[0]]}. Попробуй заранее спланировать поддержку в этот день.`);
-        }
-      }
-      if (overfull > 0 && overfull / food.length > 0.2) hints.push('Переедания случаются чаще, чем хотелось бы — попробуй уменьшить порции и есть медленнее.');
-      if (noHunger > 0 && noHunger / food.length > 0.2) hints.push('Еда без голода — частая история. Перед едой спрашивай себя: «Я правда голодна?»');
-      if (mindfulPct >= 70) hints.push('Отлично! Большинство приёмов пищи — осознанные. Так держать! 🌿');
-    }
-    // Топ напитков
-    const drinkCounts = {}; water.forEach(w => { drinkCounts[w.type] = (drinkCounts[w.type] || 0) + 1; });
-    const topDrinks = Object.entries(drinkCounts).sort((a,b) => b[1]-a[1]).slice(0, 5);
+if ('Notification' in window && Notification.permission === 'default') {
+  setTimeout(() => Notification.requestPermission(), 3000);
+}
 
-    container.innerHTML = `
-      <div class="stats-grid">
-        <div class="stat-box"><div class="stat-value">${mindfulPct}%</div><div class="stat-label">осознанных приёмов</div></div>
-        <div class="stat-box"><div class="stat-value">${food.length}</div><div class="stat-label">всего приёмов</div></div>
-        <div class="stat-box"><div class="stat-value">${overfull}</div><div class="stat-label">перееданий</div></div>
-        <div class="stat-box"><div class="stat-value">${noHunger}</div><div class="stat-label">без голода</div></div>
-      </div>
-      <div class="analytics-block">
-        <h3>🎯 Доля осознанных приёмов пищи</h3>
-        <div class="progress-bar"><div class="progress-fill" style="width:${mindfulPct}%"></div></div>
-        <p>${mindful} из ${food.length} приёмов пищи были из-за реального физиологического голода.</p>
-      </div>
-      <div class="analytics-block">
-        <h3>📈 График сытости по дням</h3>
-        <div style="display:flex; gap:4px; align-items:flex-end; height:70px; margin-top:10px;">
-          ${last7.map(d => { const h = d.avgSatiety ? Math.max(6, Math.round(d.avgSatiety / 5 * 60)) : 4; return `<div style="flex:1; text-align:center;"><div style="height:${h}px; background:${d.avgSatiety > 4 ? 'var(--orange)' : d.avgSatiety ? 'var(--green)' : 'var(--chip-bg)'}; border-radius:4px 4px 0 0;" title="${d.label}: ${d.avgSatiety ? d.avgSatiety.toFixed(1) : '—'}"></div><div style="font-size:0.6em; color:var(--muted); margin-top:2px;">${d.label.split(' ')[0]}</div></div>`; }).join('')}
-        </div>
-      </div>
-      <div class="analytics-block">
-        <h3>📊 Сравнение недель</h3>
-        <p>Эта неделя: приёмов <b>${thisWeek.food}</b> (осозн. <b>${thisWeek.mindful}</b>), воды <b>${thisWeek.waterMl}</b> мл (${thisWeek.waterCount} раз)</p>
-        <p>Прошлая: приёмов <b>${lastWeek.food}</b> (осозн. <b>${lastWeek.mindful}</b>), воды <b>${lastWeek.waterMl}</b> мл (${lastWeek.waterCount} раз)</p>
-        <p style="margin-top:6px; font-size:0.82em; color:var(--muted);">${thisWeek.food >= lastWeek.food ? 'Приёмов не меньше, чем на прошлой неделе.' : 'Приёмов стало меньше.'} ${thisWeek.waterMl >= lastWeek.waterMl ? 'Воды пьёшь больше 💧' : 'Воды пока меньше — стоит добавить пару стаканов.'}</p>
-      </div>
-      <div class="analytics-block">
-        <h3>🔍 Динамика триггеров</h3>
-        ${sortedTriggers.map(([t, c]) => `<div style="display:flex; justify-content:space-between; font-size:0.85em; margin-bottom:6px;"><span>${triggerLabels[t] || t}</span><span style="font-weight:700; color:var(--accent);">${c}</span></div>`).join('')}
-      </div>
-      <div class="analytics-block">
-        <h3>📆 По дням недели</h3>
-        <div style="display:flex; gap:4px; align-items:flex-end; height:70px; margin-top:10px;">
-          ${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => { const max = Math.max(...Object.values(byWeekday), 1); const h = byWeekday[d] ? Math.max(8, Math.round(byWeekday[d] / max * 60)) : 4; return `<div style="flex:1; text-align:center;"><div style="height:${h}px; background:${byWeekday[d] && byWeekdayMindful[d] === byWeekday[d] ? 'var(--green)' : 'var(--accent)'}; border-radius:4px 4px 0 0; opacity:${byWeekday[d] ? 1 : 0.3};" title="${byWeekday[d]}"></div><div style="font-size:0.65em; color:var(--muted); margin-top:2px;">${d}</div></div>`; }).join('')}
-        </div>
-      </div>
-      <div class="analytics-block">
-        <h3>🕐 Тренды по времени суток</h3>
-        ${Object.entries(hours).map(([k, c]) => { const pct = food.length ? Math.round(c / food.length * 100) : 0; const mindfulPctH = c ? Math.round(hoursMindful[k] / c * 100) : 0; return `<div style="font-size:0.82em; margin-bottom:8px;"><div style="display:flex; justify-content:space-between;"><span>${k}</span><span>${c} приёмов (${mindfulPctH}% осозн.)</span></div><div class="progress-bar" style="height:6px; margin:3px 0;"><div class="progress-fill" style="width:${pct}%; background:${mindfulPctH >= 70 ? 'var(--green)' : 'var(--accent)'};"></div></div></div>`; }).join('')}
-      </div>
-      <div class="analytics-block">
-        <h3>🍽️ Уровень голода и сытости</h3>
-        <p>Средний голод до еды: <b>${food.length ? (food.reduce((s,e) => s + e.hunger, 0) / food.length).toFixed(1) : '—'}</b> / 5</p>
-        <p>Средняя сытость после: <b>${food.length ? (food.reduce((s,e) => s + e.satiety, 0) / food.length).toFixed(1) : '—'}</b> / 5</p>
-      </div>
-      <div class="analytics-block">
-        <h3>⚠️ Эпизоды переедания и еды без голода</h3>
-        <p>Перееданий: <b>${overfull}</b> · Еды без голода: <b>${noHunger}</b></p>
-      </div>
-      <div class="analytics-block">
-        <h3>💧 Водный баланс (7 дней)</h3>
-        <p>Средний объём: <b>${avgWater}</b> мл/день из ${WATER_GOAL} мл.</p>
-        <div style="display:flex; gap:4px; align-items:flex-end; height:60px; margin-top:10px;">
-          ${waterLast7.map(d => { const h = Math.min(60, Math.round(d.amount / WATER_GOAL * 60)); return `<div style="flex:1; text-align:center;"><div style="height:${Math.max(4, h)}px; background:${d.amount >= WATER_GOAL ? 'var(--green)' : 'var(--water1)'}; border-radius:4px 4px 0 0;" title="${d.label}: ${d.amount} мл"></div><div style="font-size:0.6em; color:var(--muted); margin-top:2px;">${d.label.split(' ')[0]}</div></div>`; }).join('')}
-        </div>
-      </div>
-      <div class="analytics-block">
-        <h3>🍷 Алкоголь</h3>
-        <p>За всё время: <b>${alcoholEntries.length}</b> раз, <b>${alcoholTotal}</b> мл.</p>
-        ${alcoholEntries.length ? `<p style="margin-top:6px; font-size:0.82em; color:var(--muted);">Последний раз: ${new Date(alcoholEntries[alcoholEntries.length-1].date).toLocaleDateString('ru-RU')}</p>` : ''}
-      </div>
-      <div class="analytics-block">
-        <h3>🥤 Топ напитков</h3>
-        ${topDrinks.length ? topDrinks.map(([t, c]) => `<div style="display:flex; justify-content:space-between; font-size:0.85em; margin-bottom:6px;"><span>${escapeHtml(t)}</span><span style="font-weight:700; color:var(--water2);">${c}</span></div>`).join('') : '<p style="font-size:0.82em; color:var(--muted);">Пока нет данных</p>'}
-      </div>
-      ${hints.length ? `<div class="analytics-block"><h3>💡 Подсказки</h3>${hints.map(h => `<p style="margin-bottom:6px;">• ${h}</p>`).join('')}</div>` : ''}
-    `;
+// ===== АНАЛИТИКА =====
+function renderAnalytics() {
+  const food = load(KEYS.food);
+  const water = load(KEYS.water);
+  const mood = load(KEYS.mood);
+  const habits = load(KEYS.habits);
+  const habitLog = load(KEYS.habitLog);
+  const cycleDays = load(KEYS.cycleDays);
+  const container = document.getElementById('analyticsContent');
+
+  if (food.length === 0 && water.length === 0 && mood.length === 0 && habits.length === 0) {
+    container.innerHTML = '<div class="empty">Пока нет данных для аналитики. Добавь записи!</div>';
+    return;
   }
 
-  // ===== КАЛЕНДАРЬ =====
-  let calYear, calMonth;
-  function renderCalendar() {
-    if (calYear === undefined) { const d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); }
-    document.getElementById('calTitle').textContent = new Date(calYear, calMonth).toLocaleDateString('ru-RU', { month:'long', year:'numeric' });
-    const grid = document.getElementById('calGrid');
-    const firstDay = new Date(calYear, calMonth, 1).getDay();
-    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    const startOffset = (firstDay + 6) % 7;
-    let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<div class="cal-day">${d}</div>`).join('');
-    for (let i = 0; i < startOffset; i++) html += '<div></div>';
-    const food = load(KEYS.food), water = load(KEYS.water);
-    const today = todayStr();
-    for (let d = 1; d <= daysInMonth; d++) {
-      const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-      const hasFood = food.some(e => dateStr(e.date) === ds), hasWater = water.some(w => dateStr(w.date) === ds);
-      const cls = ['cal-cell']; if (ds === today) cls.push('today'); if (hasFood || hasWater) cls.push('has-data');
-      html += `<div class="${cls.join(' ')}" onclick="selectCalDay('${ds}')">${d}</div>`;
-    }
-    grid.innerHTML = html; document.getElementById('calDayDetails').innerHTML = '';
-  }
-  function changeMonth(delta) { calMonth += delta; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
-  function selectCalDay(ds) {
-    const food = load(KEYS.food).filter(e => dateStr(e.date) === ds);
-    const water = load(KEYS.water).filter(w => dateStr(w.date) === ds);
-    const totalWater = water.reduce((s,w) => s + w.volume, 0);
-    document.getElementById('calDayDetails').innerHTML = `<div class="card"><div class="section-title" style="margin-top:0;">📅 ${ds}</div><p style="font-size:0.9em; color:var(--text-soft);">🍴 Приёмов: <b>${food.length}</b>${food.length ? ` · осознанных: <b>${food.filter(isMindful).length}</b>` : ''}</p><p style="font-size:0.9em; color:var(--text-soft);">💧 Выпито: <b>${totalWater} мл</b></p>${food.map(e => `<div style="font-size:0.85em; color:var(--accent-dark); margin-top:6px; padding-left:8px; border-left:3px solid var(--accent);">${escapeHtml(e.food)} — ${formatTime(e.date)}</div>`).join('')}</div>`;
+  const mindful = food.filter(isMindful).length;
+  const overfull = food.filter(isOverfull).length;
+  const noHunger = food.filter(isEatingWithoutHunger).length;
+  const mindfulPct = food.length ? Math.round(mindful / food.length * 100) : 0;
+
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const dayFood = food.filter(e => dateStr(e.date) === ds);
+    last7.push({ date: ds, label: d.toLocaleDateString('ru-RU', { day:'numeric', month:'short' }), count: dayFood.length, mindful: dayFood.filter(isMindful).length, avgSatiety: dayFood.length ? (dayFood.reduce((s,e) => s + e.satiety, 0) / dayFood.length) : 0 });
   }
 
-  // ===== ЗАМЕТКИ =====
-  function addNote() {
-    const text = document.getElementById('noteInput').value.trim();
-    if (!text) { showToast('Напиши что-нибудь'); return; }
-    const notes = load(KEYS.notes);
-    notes.push({ id: Date.now().toString(), date: new Date().toISOString(), text });
-    save(KEYS.notes, notes); document.getElementById('noteInput').value = ''; showToast('Заметка сохранена 📝'); renderNotes();
-  }
-  function renderNotes() {
-    const notes = load(KEYS.notes);
-    const q = (document.getElementById('noteSearch').value || '').toLowerCase();
-    let filtered = notes.slice().sort((a,b) => new Date(b.date) - new Date(a.date));
-    if (q) filtered = filtered.filter(n => n.text.toLowerCase().includes(q));
-    const container = document.getElementById('notesList');
-    if (filtered.length === 0) { container.innerHTML = '<div class="empty">' + (q ? 'Ничего не найдено' : 'Пока нет заметок') + '</div>'; return; }
-    container.innerHTML = filtered.map(n => `<div class="note"><button class="delete-btn" onclick="deleteNote('${n.id}')">✕</button><div class="n-date">${new Date(n.date).toLocaleString('ru-RU', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' })}</div><div class="n-text">${escapeHtml(n.text)}</div></div>`).join('');
-  }
-  function deleteNote(id) { if (!confirm('Удалить заметку?')) return; save(KEYS.notes, load(KEYS.notes).filter(n => n.id !== id)); renderNotes(); }
+  const triggerCounts = {};
+  food.forEach(e => e.triggers.forEach(t => { triggerCounts[t] = (triggerCounts[t] || 0) + 1; }));
+  const triggerLabels = { hunger:'🍽️ Голод', stress:'😰 Стресс', boredom:'😴 Скука', habit:'🔁 Привычка', time:'🕐 Время', tired:'🥱 Усталость', social:'👥 Компания', craving:'😋 Желание' };
+  const sortedTriggers = Object.entries(triggerCounts).sort((a,b) => b[1]-a[1]);
 
-  // ===== НАПОМИНАНИЯ =====
-  function addReminder() {
-    const time = document.getElementById('remTime').value;
-    const type = document.getElementById('remType').value;
-    const repeat = document.getElementById('remRepeat').value;
-    if (!time) { showToast('Укажи время'); return; }
-    const reminders = load(KEYS.reminders);
-    reminders.push({ id: Date.now().toString(), time, type, repeat, lastFired: '' });
-    save(KEYS.reminders, reminders); showToast('Напоминание добавлено ⏰'); renderReminders();
-  }
-  function renderReminders() {
-    const reminders = load(KEYS.reminders);
-    const container = document.getElementById('remindersList');
-    if (reminders.length === 0) { container.innerHTML = '<div class="empty">Нет напоминаний</div>'; return; }
-    const labels = { water:'💧 Вода', food:'🍴 Еда', note:'📝 Заметка' };
-    const repLabels = { daily:'каждый день', weekdays:'по будням', weekends:'по выходным' };
-    container.innerHTML = reminders.map(r => `<div class="water-item"><div><span class="w-time">${r.time}</span> <span class="w-type">${labels[r.type] || r.type}</span> <span style="font-size:0.75em; color:var(--muted);">(${repLabels[r.repeat] || r.repeat})</span></div><button class="w-del" onclick="deleteReminder('${r.id}')">✕</button></div>`).join('');
-  }
-  function deleteReminder(id) { save(KEYS.reminders, load(KEYS.reminders).filter(r => r.id !== id)); renderReminders(); }
+  const hours = { 'Утро (6-12)':0, 'День (12-18)':0, 'Вечер (18-24)':0, 'Ночь (0-6)':0 };
+  food.forEach(e => {
+    const h = new Date(e.date).getHours();
+    let k = h >= 6 && h < 12 ? 'Утро (6-12)' : h >= 12 && h < 18 ? 'День (12-18)' : h >= 18 ? 'Вечер (18-24)' : 'Ночь (0-6)';
+    hours[k]++;
+  });
 
-  function setWaterInterval() {
-    const h = parseInt(document.getElementById('waterInterval').value);
-    if (!h || h < 1) { showToast('Введи целое число часов'); return; }
-    save(KEYS.interval, { hours: h, lastFired: Date.now() });
-    showToast(`Напоминание о воде каждые ${h} ч`); updateIntervalStatus();
+  const waterLast7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const dayWater = water.filter(w => dateStr(w.date) === ds).reduce((s,w) => s + w.volume, 0);
+    waterLast7.push({ label: d.toLocaleDateString('ru-RU', { day:'numeric', month:'short' }), amount: dayWater });
   }
-  function clearWaterInterval() { save(KEYS.interval, {}); showToast('Интервальное напоминание выключено'); updateIntervalStatus(); }
-  function updateIntervalStatus() {
-    const int = load(KEYS.interval);
-    const el = document.getElementById('intervalStatus');
-    if (int && int.hours) { const next = new Date(int.lastFired + int.hours * 3600 * 1000); el.textContent = `Включено: каждые ${int.hours} ч. Следующее ~ ${next.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' })}`; }
-    else el.textContent = '';
-  }
+  const avgWater = Math.round(waterLast7.reduce((s,w) => s + w.amount, 0) / 7);
+  const alcoholWeek = water.filter(w => w.alcohol && w.date >= last7[0].date).reduce((s,w) => s + w.volume, 0);
 
-  setInterval(() => {
-    const reminders = load(KEYS.reminders);
-    const now = new Date();
-    const nowTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-    const today = todayStr(); const day = now.getDay(); const isWeekend = day === 0 || day === 6;
-    let changed = false;
-    reminders.forEach(r => {
-      if (r.time === nowTime && r.lastFired !== today) {
-        const ok = r.repeat === 'daily' || (r.repeat === 'weekdays' && !isWeekend) || (r.repeat === 'weekends' && isWeekend);
-        if (!ok) return;
-        r.lastFired = today; changed = true;
-        const labels = { water:'💧 Пора выпить воды!', food:'🍴 Время приёма пищи', note:'📝 Не забудь сделать заметку' };
-        if ('Notification' in window && Notification.permission === 'granted') new Notification('Осознанное питание', { body: labels[r.type] || 'Напоминание' });
-        else showToast(labels[r.type] || 'Напоминание');
+  const avgMood = mood.length ? (mood.reduce((s,m) => s + m.value, 0) / mood.length).toFixed(1) : '—';
+  const moodReasonCounts = {};
+  mood.forEach(m => (m.reasons || []).forEach(r => { moodReasonCounts[r] = (moodReasonCounts[r] || 0) + 1; }));
+  const sortedMoodReasons = Object.entries(moodReasonCounts).sort((a,b) => b[1]-a[1]);
+
+  let habitsPct = 0, habitsDoneTotal = 0, habitsTotal = 0;
+  habits.forEach(h => {
+    const dates = getHabitDates(h);
+    dates.forEach(d => {
+      if (d <= todayStr()) {
+        habitsTotal++;
+        if ((habitLog[h.id] || {})[d] === 'done') habitsDoneTotal++;
       }
     });
-    if (changed) save(KEYS.reminders, reminders);
-    // Интервальное
-    const int = load(KEYS.interval);
-    if (int && int.hours && Date.now() - int.lastFired >= int.hours * 3600 * 1000) {
-      int.lastFired = Date.now(); save(KEYS.interval, int);
-      if ('Notification' in window && Notification.permission === 'granted') new Notification('Осознанное питание', { body: '💧 Пора выпить воды!' });
-      else showToast('💧 Пора выпить воды!');
-    }
-  }, 30000);
+  });
+  habitsPct = habitsTotal ? Math.round(habitsDoneTotal / habitsTotal * 100) : 0;
 
-  if ('Notification' in window && Notification.permission === 'default') setTimeout(() => Notification.requestPermission(), 3000);
+  const cyclePeriodDays = cycleDays.filter(d => d.period).length;
+  const cycleSexCount = cycleDays.filter(d => d.sex && d.sex !== 'none').length;
 
-  // ===== ЭКСПОРТ/ИМПОРТ =====
-  function exportData() {
-    const data = { food: load(KEYS.food), water: load(KEYS.water), notes: load(KEYS.notes), reminders: load(KEYS.reminders), drinks: load(KEYS.drinks), templates: load(KEYS.templates), exportedAt: new Date().toISOString() };
+  container.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-value">${mindfulPct}%</div><div class="stat-label">осознанных приёмов</div></div>
+      <div class="stat-box"><div class="stat-value">${food.length}</div><div class="stat-label">всего приёмов</div></div>
+      <div class="stat-box"><div class="stat-value">${avgMood}</div><div class="stat-label">среднее настроение</div></div>
+      <div class="stat-box"><div class="stat-value">${habitsPct}%</div><div class="stat-label">привычки</div></div>
+    </div>
+
+    <div class="analytics-block">
+      <h3>🎯 Доля осознанных приёмов пищи</h3>
+      <div class="progress-bar"><div class="progress-fill" style="width:${mindfulPct}%"></div></div>
+      <p>${mindful} из ${food.length} приёмов пищи были из-за реального голода. ${mindfulPct >= 70 ? 'Отличный показатель!' : mindfulPct >= 40 ? 'Уже неплохо.' : 'Стоит чаще спрашивать себя: «Я правда голодна?»'}</p>
+    </div>
+
+    <div class="analytics-block">
+      <h3>📈 График сытости по дням (7 дней)</h3>
+      <div style="display:flex; gap:4px; align-items:flex-end; height:70px; margin-top:10px;">
+        ${last7.map(d => {
+          const h = d.avgSatiety ? Math.max(6, Math.round(d.avgSatiety / 5 * 60)) : 4;
+          return `<div style="flex:1; text-align:center;">
+            <div style="height:${h}px; background:${d.avgSatiety > 4 ? 'var(--orange)' : d.avgSatiety ? 'var(--green)' : 'var(--chip-bg)'}; border-radius:4px 4px 0 0;"></div>
+            <div style="font-size:0.6em; color:var(--muted); margin-top:2px;">${d.label.split(' ')[0]}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="analytics-block">
+      <h3>🔍 Динамика триггеров</h3>
+      ${sortedTriggers.length ? sortedTriggers.map(([t,c]) => `<div style="display:flex; justify-content:space-between; font-size:0.85em; margin-bottom:6px;"><span>${triggerLabels[t] || t}</span><span style="font-weight:700; color:var(--accent);">${c}</span></div>`).join('') : '<p>Нет данных</p>'}
+    </div>
+
+    <div class="analytics-block">
+      <h3>🕐 Тренды по времени суток</h3>
+      ${Object.entries(hours).map(([k,c]) => `<div style="font-size:0.82em; margin-bottom:6px;"><div style="display:flex; justify-content:space-between;"><span>${k}</span><span>${c}</span></div></div>`).join('')}
+    </div>
+
+    <div class="analytics-block">
+      <h3>🍽️ Уровень голода и сытости</h3>
+      <p>Средний голод до еды: <b>${food.length ? (food.reduce((s,e) => s + e.hunger, 0) / food.length).toFixed(1) : '—'}</b> / 5</p>
+      <p>Средняя сытость после: <b>${food.length ? (food.reduce((s,e) => s + e.satiety, 0) / food.length).toFixed(1) : '—'}</b> / 5</p>
+    </div>
+
+    <div class="analytics-block">
+      <h3>⚠️ Эпизоды переедания и еды без голода</h3>
+      <p>Перееданий: <b>${overfull}</b> · Еды без голода: <b>${noHunger}</b></p>
+    </div>
+
+    <div class="analytics-block">
+      <h3>😊 Настроение</h3>
+      <p>Среднее: <b>${avgMood}</b> / 5</p>
+      ${sortedMoodReasons.length ? '<p style="margin-top:6px;">Что влияет чаще:</p>' + sortedMoodReasons.slice(0,5).map(([r,c]) => `<div style="display:flex; justify-content:space-between; font-size:0.82em;"><span>${r}</span><span style="color:var(--accent); font-weight:700;">${c}</span></div>`).join('') : ''}
+    </div>
+
+    <div class="analytics-block">
+      <h3>🎯 Привычки</h3>
+      <p>Выполнено: <b>${habitsDoneTotal}</b> из ${habitsTotal} (${habitsPct}%)</p>
+    </div>
+
+    <div class="analytics-block">
+      <h3>🌸 Цикл</h3>
+      <p>Дней с месячными: <b>${cyclePeriodDays}</b> · Отметок секса: <b>${cycleSexCount}</b></p>
+    </div>
+
+    <div class="analytics-block">
+      <h3>💧 Водный баланс (за 7 дней)</h3>
+      <p>Средний объём: <b>${avgWater}</b> мл/день из ${WATER_GOAL} мл.</p>
+      ${alcoholWeek ? `<p>🍷 Алкоголь за неделю: <b>${alcoholWeek}</b> мл.</p>` : ''}
+      <div style="display:flex; gap:4px; align-items:flex-end; height:60px; margin-top:10px;">
+        ${waterLast7.map(d => {
+          const h = Math.min(60, Math.round(d.amount / WATER_GOAL * 60));
+          return `<div style="flex:1; text-align:center;">
+            <div style="height:${Math.max(4, h)}px; background:${d.amount >= WATER_GOAL ? 'var(--green)' : 'var(--water1)'}; border-radius:4px 4px 0 0;"></div>
+            <div style="font-size:0.6em; color:var(--muted); margin-top:2px;">${d.label.split(' ')[0]}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== ЭКСПОРТ / ИМПОРТ =====
+function exportData(format) {
+  const data = {
+    food: load(KEYS.food), water: load(KEYS.water), notes: load(KEYS.notes),
+    reminders: load(KEYS.reminders), mood: load(KEYS.mood), habits: load(KEYS.habits),
+    habitLog: load(KEYS.habitLog), cycleDays: load(KEYS.cycleDays),
+    cycleSettings: load(KEYS.cycleSettings), drinks: load(KEYS.drinks),
+    templates: load(KEYS.templates), exportedAt: new Date().toISOString()
+  };
+  if (format === 'json') {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'food-diary-backup-' + todayStr() + '.json'; a.click(); URL.revokeObjectURL(url); showToast('Данные экспортированы 📤');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'food-diary-backup-' + todayStr() + '.json'; a.click();
+    URL.revokeObjectURL(url);
+  } else {
+    let rows = ['type,date,food,hunger,satiety,triggers,volume,drink'];
+    data.food.forEach(e => rows.push(`food,${e.date},"${(e.food||'').replace(/"/g,'""')}",${e.hunger},${e.satiety},"${(e.triggers||[]).join('|')}",,`));
+    data.water.forEach(w => rows.push(`water,${w.date},,,,,"${w.type}",${w.volume},${w.volume}`));
+    const csv = '\uFEFF' + rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'food-diary-' + todayStr() + '.csv'; a.click();
+    URL.revokeObjectURL(url);
   }
-  function importData(event) {
-    const file = event.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target.result);
-        if (!confirm('Импортировать данные? Текущие записи будут заменены.')) return;
-        if (data.food) save(KEYS.food, data.food); if (data.water) save(KEYS.water, data.water);
-        if (data.notes) save(KEYS.notes, data.notes); if (data.reminders) save(KEYS.reminders, data.reminders);
-        if (data.drinks) save(KEYS.drinks, data.drinks); if (data.templates) save(KEYS.templates, data.templates);
-        showToast('Данные импортированы ✅'); renderFoodEntries(); renderWater(); renderNotes(); renderReminders(); refreshDrinkSelect(); renderTemplates();
-      } catch (err) { showToast('Ошибка чтения файла'); }
-    };
-    reader.readAsText(file);
-  }
+  showToast('Экспорт готов 📤');
+}
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!confirm('Импортировать данные? Текущие записи будут заменены.')) return;
+      Object.keys(KEYS).forEach(k => {
+        if (data[k]) save(KEYS[k], data[k]);
+      });
+      showToast('Данные импортированы ✅');
+      renderCalendar(); renderFoodEntries(); renderWater(); renderNotes(); renderReminders();
+    } catch (err) { showToast('Ошибка чтения файла'); }
+  };
+  reader.readAsText(file);
+}
 
-  // ===== СТАРТ =====
-  refreshDrinkSelect();
-  renderTemplates();
-  renderFoodEntries();
-  renderWater();
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// ===== СТАРТ =====
+updateClock();
+updateSky();
+makeClouds();
+renderCalendar();
+renderQuickVol();
+renderDrinksSelect();
+renderTemplates();
+
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
