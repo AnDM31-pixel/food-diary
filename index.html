@@ -34,10 +34,15 @@
   body {
     font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     background: var(--bg); color: var(--text); margin: 0;
-    padding: env(safe-area-inset-top) 12px calc(80px + env(safe-area-inset-bottom)) 12px;
+    padding: env(safe-area-inset-top) 12px calc(40px + env(safe-area-inset-bottom)) 12px;
     max-width: 720px; margin-left: auto; margin-right: auto;
     transition: background 0.4s, color 0.3s; min-height: 100vh;
     position: relative; overflow-x: hidden;
+  }
+  body.lock-scroll {
+    height: 100vh; overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+    display: flex; flex-direction: column;
   }
   #sky { position: fixed; inset: 0; z-index: -2; transition: background 1s ease; }
   #sky.morning { background: linear-gradient(180deg,#ffd9c7 0%,#ffe9dc 40%,#fff4ec 100%); }
@@ -55,22 +60,25 @@
   .stars.on { opacity: 1; }
   .star-dot { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; opacity: 0.7; }
 
-  h1 { text-align: center; color: var(--accent); font-size: 1.2em; margin: 6px 0 2px; }
-  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-top: 6px; }
+  .topbar { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; padding-top: 6px; width: 100%; }
   .burger {
     background: var(--card-alpha); border: 1px solid var(--border); border-radius: 12px;
     width: 44px; height: 44px; font-size: 1.3em; cursor: pointer; color: var(--accent);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
-  .date-block { text-align: center; flex: 1; }
-  .date-line { font-size: 0.92em; color: var(--text-soft); font-weight: 600; }
-  .time-line { font-size: 1.5em; font-weight: 700; color: var(--accent); letter-spacing: 1px; }
+  .header-center { text-align: center; flex: 1; padding-top: 2px; }
+  .date-line { font-size: 0.92em; color: var(--text-soft); font-weight: 600; margin-bottom: 2px; }
+  .time-line { font-size: 1.9em; font-weight: 700; color: var(--accent); letter-spacing: 1px; line-height: 1.1; }
   .theme-toggle {
     background: var(--card-alpha); border: 1px solid var(--border); border-radius: 12px;
     width: 44px; height: 44px; font-size: 1.2em; cursor: pointer; color: var(--accent);
     flex-shrink: 0; display: flex; align-items: center; justify-content: center;
   }
-  .layer-buttons { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .page-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-top: 6px;
+  }
+  .page-title { flex: 1; font-size: 1.15em; font-weight: 700; color: var(--accent); }
+  .layer-buttons { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; width: 100%; }
   .layer-btn {
     border: 1.5px solid var(--border); background: var(--card-alpha); border-radius: 22px;
     padding: 7px 14px; font-size: 1.05em; cursor: pointer; color: var(--muted);
@@ -119,6 +127,7 @@
   .drawer-item.active { background: var(--chip-bg); color: var(--accent-dark); font-weight: 700; }
   .drawer-item .di-emoji { font-size: 1.2em; }
 
+  .cal-wrap { width: 100%; display: flex; justify-content: center; }
   .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .cal-nav button { background: var(--chip-bg); border: none; border-radius: 10px; padding: 8px 16px; cursor: pointer; color: var(--accent-dark); font-weight: 700; min-height: 44px; font-size: 1.1em; }
   .cal-title { font-weight: 700; color: var(--accent-dark); font-size: 1.05em; }
@@ -149,6 +158,13 @@
   .modal-close { background: transparent; border: none; font-size: 1.4em; color: var(--muted); cursor: pointer; padding: 4px 10px; }
   .day-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
   .day-jump button { background: var(--chip-bg); border: none; border-radius: 12px; padding: 9px 12px; font-size: 0.85em; color: var(--accent-dark); font-weight: 600; cursor: pointer; }
+  .day-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .day-quick button {
+    border: 1.5px solid var(--border); background: var(--input-bg); border-radius: 14px;
+    padding: 10px 12px; font-size: 0.85em; cursor: pointer; color: var(--text-soft);
+    font-weight: 600; flex: 1; min-width: 100px;
+  }
+  .day-quick button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .day-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
   .day-section-title { font-size: 0.85em; font-weight: 700; color: var(--accent-dark); margin-bottom: 6px; }
   .day-item { font-size: 0.85em; color: var(--text-soft); margin-bottom: 4px; padding-left: 8px; border-left: 3px solid var(--accent); }
@@ -201,7 +217,6 @@
   .badge.green { background: rgba(92,184,92,0.15); color: var(--green); }
   .badge.red { background: rgba(224,85,85,0.15); color: var(--red); }
   .badge.orange { background: rgba(245,166,35,0.15); color: var(--orange); }
-  .badge.lav { background: var(--lavender-bg); color: var(--lavender); }
   .delete-btn { position: absolute; top: 8px; right: 8px; background: transparent; color: var(--muted); border: none; font-size: 1.1em; cursor: pointer; padding: 6px 10px; min-height: 44px; }
   .empty { text-align: center; color: var(--muted); padding: 24px; font-style: italic; font-size: 0.9em; }
 
@@ -243,29 +258,71 @@
   .arouse-toggle button { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--input-bg); cursor: pointer; font-weight: 600; color: var(--text-soft); }
   .arouse-toggle button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
+  /* Задачи и желания */
+  .tt-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
+  .tt-tab {
+    flex: 1; max-width: 200px; padding: 10px 16px; border-radius: 22px;
+    border: 1.5px solid var(--border); background: var(--card-alpha); color: var(--muted);
+    font-weight: 700; cursor: pointer; font-size: 0.92em; text-align: center;
+  }
+  .tt-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tt-list { display: flex; flex-direction: column; gap: 8px; }
+  .tt-item {
+    display: flex; align-items: center; gap: 10px; background: var(--card);
+    border-radius: 12px; padding: 12px; box-shadow: 0 1px 8px var(--shadow);
+    border-left: 4px solid transparent;
+  }
+  .tt-item.priority { border-left-color: var(--orange); background: rgba(245,166,35,0.08); }
+  [data-theme="dark"] .tt-item.priority { background: rgba(245,166,35,0.12); }
+  .tt-check {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--accent);
+    background: transparent; cursor: pointer; flex-shrink: 0; display: flex;
+    align-items: center; justify-content: center; font-size: 0.9em; color: #fff; padding: 0;
+  }
+  .tt-check.done { background: var(--green); border-color: var(--green); }
+  .tt-text { flex: 1; font-size: 0.95em; color: var(--text); line-height: 1.35; word-break: break-word; }
+  .tt-item.done .tt-text { text-decoration: line-through; color: var(--muted); }
+  .tt-controls { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+  .tt-controls button {
+    background: transparent; border: none; color: var(--muted); font-size: 0.85em;
+    cursor: pointer; padding: 1px 5px; line-height: 1;
+  }
+  .tt-star { background: transparent; border: none; font-size: 1.1em; cursor: pointer; padding: 0 2px; color: var(--muted); }
+  .tt-star.active { color: var(--orange); }
+  .tt-del { background: transparent; border: none; color: var(--muted); font-size: 1em; cursor: pointer; padding: 2px 4px; }
+  .tt-add-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tt-add-row input { margin-bottom: 0; flex: 1; }
+  .tt-add-row button { flex-shrink: 0; }
+  .tt-archive-box { margin-top: 20px; }
+  .tt-archive-item { font-size: 0.85em; color: var(--text-soft); padding: 6px 8px; border-left: 3px solid var(--lavender); margin-bottom: 4px; }
+
   .reminder-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
   .reminder-row input { margin-bottom: 0; flex: 1; min-width: 90px; }
   .reminder-row select { margin-bottom: 0; flex: 1; min-width: 90px; padding: 11px; font-size: 0.9em; }
   .toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--accent-dark); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 0.85em; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1002; }
   .toast.show { opacity: 1; }
   .hide { display: none !important; }
+
+  body.lock-scroll #tab-calendar { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden; }
+  body.lock-scroll #tab-calendar .cal-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+  body.lock-scroll #tab-calendar .card { width: 100%; max-width: 520px; margin-bottom: 0; }
 </style>
 </head>
-<body>
+<body class="lock-scroll">
 <div id="sky"></div>
 <div id="clouds"></div>
 <div class="stars" id="stars"></div>
 
 <div class="topbar">
   <button class="burger" onclick="openDrawer()">☰</button>
-  <div class="date-block">
+  <div class="header-center">
     <div class="date-line" id="dateLine"></div>
     <div class="time-line" id="timeLine"></div>
   </div>
   <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</button>
 </div>
 
-<div id="layerButtons" class="layer-buttons hide">
+<div id="layerButtons" class="layer-buttons">
   <button class="layer-btn active" data-layer="period" onclick="toggleLayer('period')">🌸</button>
   <button class="layer-btn" data-layer="sex" onclick="toggleLayer('sex')">❤️</button>
   <button class="layer-btn active" data-layer="mood" onclick="toggleLayer('mood')">😊</button>
@@ -273,22 +330,28 @@
   <button class="layer-btn" data-layer="water" onclick="toggleLayer('water')">💧</button>
 </div>
 
-<!-- КАЛЕНДАРЬ (главная) -->
 <div id="tab-calendar">
-  <div class="card">
-    <div class="cal-nav">
-      <button onclick="changeMonth(-1)">‹</button>
-      <span class="cal-title" id="calTitle"></span>
-      <button onclick="changeMonth(1)">›</button>
+  <div class="cal-wrap">
+    <div class="card">
+      <div class="cal-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <span class="cal-title" id="calTitle"></span>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
     </div>
-    <div class="cal-grid" id="calGrid"></div>
   </div>
 </div>
 
 <!-- ЕДА -->
 <div id="tab-food" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">🍴 Еда</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div class="card">
-    <label>🍴 Что съела?</label>
+    <label>Что съела?</label>
     <input type="text" id="foodInput" placeholder="Например: овсянка с ягодами" />
     <label>Тип приёма</label>
     <select id="foodType">
@@ -349,6 +412,11 @@
 
 <!-- ВОДА -->
 <div id="tab-water" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">💧 Вода</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div class="card">
     <div class="water-figure">
       <div class="water-body">
@@ -378,6 +446,11 @@
 
 <!-- НАСТРОЕНИЕ -->
 <div id="tab-mood" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">😊 Настроение</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div class="card">
     <label>Когда?</label>
     <div class="mood-times" id="moodTimes">
@@ -417,6 +490,11 @@
 
 <!-- ПРИВЫЧКИ -->
 <div id="tab-habits" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">🎯 Привычки</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div class="card">
     <label>Новая привычка</label>
     <input type="text" id="habitName" placeholder="Название привычки" />
@@ -457,6 +535,11 @@
 
 <!-- ЦИКЛ -->
 <div id="tab-cycle" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">🌸 Цикл</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div class="card">
     <div class="cycle-info" id="cycleInfo"></div>
     <label>Настройки цикла</label>
@@ -509,8 +592,44 @@
   <div id="cycleDaysList"></div>
 </div>
 
+<!-- ЗАДАЧИ И ЖЕЛАНИЯ -->
+<div id="tab-tasks" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">📋 Задачи и желания</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
+
+  <div class="tt-tabs">
+    <button class="tt-tab active" id="ttTabTask" onclick="switchTT('task')">Задачи</button>
+    <button class="tt-tab" id="ttTabWish" onclick="switchTT('wish')">Желания</button>
+  </div>
+
+  <div class="card">
+    <div class="tt-add-row">
+      <input type="text" id="ttInput" placeholder="Что добавить?" />
+      <button class="primary" style="width:auto; padding:12px 16px;" onclick="addTT()">+</button>
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:0;">
+      <input type="checkbox" id="ttPriority" style="width:auto; margin:0;" /> Приоритетное
+    </label>
+  </div>
+
+  <div class="tt-list" id="ttList"></div>
+
+  <div class="tt-archive-box">
+    <div class="section-title">📦 Архив (завершённые в прошлых месяцах)</div>
+    <div id="ttArchive"></div>
+  </div>
+</div>
+
 <!-- ЗАМЕТКИ -->
 <div id="tab-notes" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">📝 Заметки</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div class="card">
     <label>Новая заметка</label>
     <textarea id="noteInput" placeholder="Свободные мысли, наблюдения, планы..."></textarea>
@@ -526,6 +645,11 @@
 
 <!-- НАПОМИНАНИЯ -->
 <div id="tab-reminders" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">⏰ Напоминания</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div class="card">
     <label>Добавить напоминание</label>
     <div class="reminder-row">
@@ -559,6 +683,11 @@
 
 <!-- АНАЛИТИКА -->
 <div id="tab-analytics" class="hide">
+  <div class="page-header">
+    <button class="burger" onclick="openDrawer()">☰</button>
+    <div class="page-title">📊 Аналитика</div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
   <div id="analyticsContent"></div>
 </div>
 
@@ -572,6 +701,7 @@
   <button class="drawer-item" onclick="showTab('mood')"><span class="di-emoji">😊</span> Настроение</button>
   <button class="drawer-item" onclick="showTab('habits')"><span class="di-emoji">🎯</span> Привычки</button>
   <button class="drawer-item" onclick="showTab('cycle')"><span class="di-emoji">🌸</span> Цикл</button>
+  <button class="drawer-item" onclick="showTab('tasks')"><span class="di-emoji">📋</span> Задачи и желания</button>
   <button class="drawer-item" onclick="showTab('notes')"><span class="di-emoji">📝</span> Заметки</button>
   <button class="drawer-item" onclick="showTab('reminders')"><span class="di-emoji">⏰</span> Напоминания</button>
   <button class="drawer-item" onclick="showTab('analytics')"><span class="di-emoji">📊</span> Аналитика</button>
@@ -591,12 +721,12 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// ===== ХРАНИЛИЩЕ =====
 const KEYS = {
   food:'odFoodEntries', water:'odWaterEntries', notes:'odNotes', reminders:'odReminders',
   mood:'odMoodEntries', habits:'odHabits', habitLog:'odHabitLog',
   cycleDays:'odCycleDays', cycleSettings:'odCycleSettings',
-  drinks:'odDrinks', templates:'odTemplates'
+  drinks:'odDrinks', templates:'odTemplates',
+  tasks:'odTasks', wishes:'odWishes', ttArchive:'odTTArchive'
 };
 const WATER_GOAL = 1600;
 const DEFAULT_DRINKS = ['Вода','Чай','Кофе','Сок','Молоко','Морс','Газировка','Другое'];
@@ -610,7 +740,6 @@ function todayStr() { const d = new Date(); return d.getFullYear() + '-' + Strin
 function dateStr(iso) { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function formatTime(iso) { return new Date(iso).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }); }
 
-// ===== ФОН / ТЕМА =====
 function updateSky() {
   const h = new Date().getHours();
   const sky = document.getElementById('sky');
@@ -652,7 +781,7 @@ function makeClouds() {
 }
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+  document.querySelectorAll('#themeToggle, .theme-toggle').forEach(b => b.textContent = theme === 'dark' ? '☀️' : '🌙');
   document.getElementById('themeColorMeta').setAttribute('content', theme === 'dark' ? '#171412' : '#c0704a');
   updateSky();
 }
@@ -668,7 +797,6 @@ function toggleTheme() {
   else applyTheme('light');
 })();
 
-// ===== ЧАСЫ =====
 function updateClock() {
   const now = new Date();
   const d = now.toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' });
@@ -678,7 +806,6 @@ function updateClock() {
 }
 setInterval(() => { updateClock(); updateSky(); }, 30000);
 
-// ===== СЛОИ КАЛЕНДАРЯ =====
 let layers = { period:true, sex:false, mood:true, habit:true, water:false };
 (function initLayers() {
   const saved = localStorage.getItem('calLayers');
@@ -694,22 +821,21 @@ function toggleLayer(name) {
   renderCalendar();
 }
 
-// ===== ВКЛАДКИ =====
-let currentTab = 'calendar';
 function showTab(name) {
-  currentTab = name;
-  ['calendar','food','water','mood','habits','cycle','notes','reminders','analytics'].forEach(t => {
+  ['calendar','food','water','mood','habits','cycle','tasks','notes','reminders','analytics'].forEach(t => {
     const el = document.getElementById('tab-' + t);
     if (el) el.classList.toggle('hide', t !== name);
   });
   document.getElementById('layerButtons').classList.toggle('hide', name !== 'calendar');
+  document.body.classList.toggle('lock-scroll', name === 'calendar');
   closeDrawer();
   if (name === 'calendar') renderCalendar();
   if (name === 'food') { renderTemplates(); renderFoodEntries(); }
   if (name === 'water') { renderDrinksSelect(); renderWater(); }
   if (name === 'mood') renderMoodEntries();
-  if (name === 'habits') { renderHabits(); }
-  if (name === 'cycle') { renderCycle(); }
+  if (name === 'habits') renderHabits();
+  if (name === 'cycle') renderCycle();
+  if (name === 'tasks') renderTT();
   if (name === 'notes') renderNotes();
   if (name === 'reminders') renderReminders();
   if (name === 'analytics') renderAnalytics();
@@ -717,7 +843,6 @@ function showTab(name) {
 function openDrawer() { document.getElementById('drawer').classList.add('open'); document.getElementById('drawerOverlay').classList.add('open'); }
 function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); }
 
-// ===== КАЛЕНДАРЬ =====
 let calYear, calMonth;
 function renderCalendar() {
   if (calYear === undefined) { const d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); }
@@ -729,22 +854,18 @@ function renderCalendar() {
   let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<div class="cal-day">${d}</div>`).join('');
   for (let i = 0; i < startOffset; i++) html += '<div class="cal-cell empty"></div>';
   const today = todayStr();
-
   const cycleDays = load(KEYS.cycleDays);
   const mood = load(KEYS.mood);
   const habits = load(KEYS.habits);
   const habitLog = load(KEYS.habitLog);
   const water = load(KEYS.water);
-
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const cls = ['cal-cell'];
     if (ds === today) cls.push('today');
-
     const cd = cycleDays.find(x => x.date === ds);
     const isPeriod = cd && cd.period;
     if (layers.period && isPeriod) cls.push('period');
-
     let marks = '';
     if (layers.sex && cd && cd.sex && cd.sex !== 'none') {
       marks += cd.sex === 'penetration' ? '❤️' : '💗';
@@ -761,7 +882,6 @@ function renderCalendar() {
       const wTotal = water.filter(w => dateStr(w.date) === ds).reduce((s,w) => s + w.volume, 0);
       if (wTotal >= WATER_GOAL) marks += '💧';
     }
-
     let moodDot = '';
     if (layers.mood) {
       const dayMoods = mood.filter(m => dateStr(m.date) === ds);
@@ -771,7 +891,6 @@ function renderCalendar() {
         moodDot = `<span class="mood-dot" style="background:${color}"></span>`;
       }
     }
-
     html += `<div class="${cls.join(' ')}" onclick="openDay('${ds}')">
       ${moodDot}
       <span class="num">${d}</span>
@@ -787,7 +906,6 @@ function changeMonth(delta) {
   renderCalendar();
 }
 
-// ===== МОДАЛКА ДНЯ =====
 function openDay(ds) {
   const d = new Date(ds + 'T12:00:00');
   const title = d.toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric', weekday:'long' });
@@ -798,11 +916,17 @@ function openDay(ds) {
   const mood = load(KEYS.mood).filter(m => dateStr(m.date) === ds);
   const habits = load(KEYS.habits).filter(h => h.start <= ds && h.end >= ds);
   const habitLog = load(KEYS.habitLog);
-  const cd = load(KEYS.cycleDays).find(x => x.date === ds);
-
+  const cycleDays = load(KEYS.cycleDays);
+  const cd = cycleDays.find(x => x.date === ds);
   const totalWater = water.reduce((s,w) => s + w.volume, 0);
 
-  let html = `<div class="day-jump">
+  let html = `<div class="day-quick">
+    <button class="${cd && cd.period ? 'active' : ''}" onclick="quickPeriod('${ds}')">🌸 Месячные</button>
+    <button class="${cd && cd.sex === 'penetration' ? 'active' : ''}" onclick="quickSex('${ds}','penetration')">❤️ С проникн.</button>
+    <button class="${cd && cd.sex === 'no_penetration' ? 'active' : ''}" onclick="quickSex('${ds}','no_penetration')">💗 Без проникн.</button>
+  </div>`;
+
+  html += `<div class="day-jump">
     <button onclick="closeDayModal();showTab('food')">🍴 Еда</button>
     <button onclick="closeDayModal();showTab('water')">💧 Вода</button>
     <button onclick="closeDayModal();showTab('mood')">😊 Настроение</button>
@@ -840,7 +964,7 @@ function openDay(ds) {
     html += `<div class="day-section"><div class="day-section-title">🌸 Цикл</div>`;
     if (cd.period) html += `<div class="day-item">Месячные</div>`;
     if (cd.sex && cd.sex !== 'none') html += `<div class="day-item">${cd.sex === 'penetration' ? '❤️ С проникновением' : '💗 Без проникновения'}</div>`;
-    if (cd.arousal) html += `<div class="day-item">Возбуждение: ${cd.arousal === 'yes' && cd.arousalLevel ? cd.arousalLevel + '/5' : 'да'}</div>`;
+    if (cd.arousal === 'yes') html += `<div class="day-item">Возбуждение${cd.arousalLevel ? ': ' + cd.arousalLevel + '/5' : ''}</div>`;
     if (cd.symptoms && cd.symptoms.length) html += `<div class="day-item">Симптомы: ${cd.symptoms.join(', ')}</div>`;
     if (cd.note) html += `<div class="day-item">${escapeHtml(cd.note)}</div>`;
     html += `</div>`;
@@ -850,6 +974,31 @@ function openDay(ds) {
   document.getElementById('dayModal').classList.add('open');
 }
 function closeDayModal() { document.getElementById('dayModal').classList.remove('open'); }
+
+function quickPeriod(ds) {
+  const entries = load(KEYS.cycleDays);
+  const idx = entries.findIndex(e => e.date === ds);
+  if (idx >= 0) {
+    entries[idx].period = !entries[idx].period;
+  } else {
+    entries.push({ date: ds, period: true, sex: 'none', arousal: 'no', arousalLevel: 0, symptoms: [], note: '' });
+  }
+  save(KEYS.cycleDays, entries);
+  renderCalendar();
+  openDay(ds);
+}
+function quickSex(ds, type) {
+  const entries = load(KEYS.cycleDays);
+  const idx = entries.findIndex(e => e.date === ds);
+  if (idx >= 0) {
+    entries[idx].sex = entries[idx].sex === type ? 'none' : type;
+  } else {
+    entries.push({ date: ds, period: false, sex: type, arousal: 'no', arousalLevel: 0, symptoms: [], note: '' });
+  }
+  save(KEYS.cycleDays, entries);
+  renderCalendar();
+  openDay(ds);
+}
 
 // ===== ЕДА =====
 let hungerVal = 0, satietyVal = 0, selectedTriggers = new Set();
@@ -932,7 +1081,6 @@ function deleteFood(id) {
   renderFoodEntries();
 }
 
-// Шаблоны
 function saveTemplate() {
   const food = document.getElementById('foodInput').value.trim();
   if (!food) { showToast('Введи блюдо в поле'); return; }
@@ -1313,6 +1461,111 @@ function saveCycleDay() {
   renderCycle();
 }
 
+// ===== ЗАДАЧИ И ЖЕЛАНИЯ =====
+let ttType = 'task';
+function switchTT(type) {
+  ttType = type;
+  document.getElementById('ttTabTask').classList.toggle('active', type === 'task');
+  document.getElementById('ttTabWish').classList.toggle('active', type === 'wish');
+  renderTT();
+}
+function ttKey() { return ttType === 'task' ? KEYS.tasks : KEYS.wishes; }
+function addTT() {
+  const text = document.getElementById('ttInput').value.trim();
+  if (!text) { showToast('Напиши, что добавить'); return; }
+  const priority = document.getElementById('ttPriority').checked;
+  const list = load(ttKey());
+  list.push({ id: Date.now().toString(), text, done: false, priority, createdAt: new Date().toISOString(), doneAt: '' });
+  save(ttKey(), list);
+  document.getElementById('ttInput').value = '';
+  document.getElementById('ttPriority').checked = false;
+  showToast('Добавлено 📋');
+  renderTT();
+}
+function toggleTT(id) {
+  const list = load(ttKey());
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  item.done = !item.done;
+  item.doneAt = item.done ? new Date().toISOString() : '';
+  save(ttKey(), list);
+  renderTT();
+}
+function togglePriority(id) {
+  const list = load(ttKey());
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  item.priority = !item.priority;
+  save(ttKey(), list);
+  renderTT();
+}
+function deleteTT(id) {
+  if (!confirm('Удалить?')) return;
+  save(ttKey(), load(ttKey()).filter(x => x.id !== id));
+  renderTT();
+}
+function moveTT(id, dir) {
+  const list = load(ttKey());
+  const idx = list.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= list.length) return;
+  [list[idx], list[newIdx]] = [list[newIdx], list[idx]];
+  save(ttKey(), list);
+  renderTT();
+}
+function archiveOld() {
+  const now = new Date();
+  const currentMonth = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  let moved = 0;
+  ['task','wish'].forEach(type => {
+    const key = type === 'task' ? KEYS.tasks : KEYS.wishes;
+    const list = load(key);
+    const toArchive = list.filter(x => x.done && x.doneAt && x.doneAt.slice(0,7) < currentMonth);
+    if (toArchive.length) {
+      const archive = load(KEYS.ttArchive);
+      toArchive.forEach(x => archive.push({ ...x, type }));
+      save(KEYS.ttArchive, archive);
+      save(key, list.filter(x => !toArchive.includes(x)));
+      moved += toArchive.length;
+    }
+  });
+  if (moved) showToast(`В архив перенесено: ${moved}`);
+}
+function renderTT() {
+  archiveOld();
+  const list = load(ttKey());
+  const active = list.filter(x => !x.done).sort((a,b) => (b.priority?1:0) - (a.priority?1:0));
+  const done = list.filter(x => x.done);
+  const container = document.getElementById('ttList');
+  const renderItem = (x) => `
+    <div class="tt-item ${x.done ? 'done' : ''} ${x.priority ? 'priority' : ''}">
+      <button class="tt-check ${x.done ? 'done' : ''}" onclick="toggleTT('${x.id}')">${x.done ? '✓' : ''}</button>
+      <div class="tt-text">${escapeHtml(x.text)}</div>
+      ${!x.done ? `<button class="tt-star ${x.priority ? 'active' : ''}" onclick="togglePriority('${x.id}')" title="Приоритет">★</button>` : ''}
+      ${!x.done ? `<div class="tt-controls">
+        <button onclick="moveTT('${x.id}',-1)">▲</button>
+        <button onclick="moveTT('${x.id}',1)">▼</button>
+      </div>` : ''}
+      <button class="tt-del" onclick="deleteTT('${x.id}')">✕</button>
+    </div>`;
+  let html = '';
+  if (!active.length && !done.length) html = '<div class="empty">Пока пусто — добавь первую запись</div>';
+  else {
+    html += active.map(renderItem).join('');
+    if (done.length) {
+      html += `<div class="section-title" style="margin-top:14px;">✓ Выполнено</div>`;
+      html += done.map(renderItem).join('');
+    }
+  }
+  container.innerHTML = html;
+
+  const archive = load(KEYS.ttArchive).filter(x => x.type === ttType);
+  const archEl = document.getElementById('ttArchive');
+  if (!archive.length) archEl.innerHTML = '<div class="empty">Архив пуст</div>';
+  else archEl.innerHTML = archive.slice().reverse().map(x => `<div class="tt-archive-item">${escapeHtml(x.text)}</div>`).join('');
+}
+
 // ===== ЗАМЕТКИ =====
 function addNote() {
   const text = document.getElementById('noteInput').value.trim();
@@ -1404,9 +1657,12 @@ function renderAnalytics() {
   const habits = load(KEYS.habits);
   const habitLog = load(KEYS.habitLog);
   const cycleDays = load(KEYS.cycleDays);
+  const tasks = load(KEYS.tasks);
+  const wishes = load(KEYS.wishes);
+  const archive = load(KEYS.ttArchive);
   const container = document.getElementById('analyticsContent');
 
-  if (food.length === 0 && water.length === 0 && mood.length === 0 && habits.length === 0) {
+  if (food.length === 0 && water.length === 0 && mood.length === 0 && habits.length === 0 && tasks.length === 0 && wishes.length === 0) {
     container.innerHTML = '<div class="empty">Пока нет данных для аналитики. Добавь записи!</div>';
     return;
   }
@@ -1451,7 +1707,7 @@ function renderAnalytics() {
   mood.forEach(m => (m.reasons || []).forEach(r => { moodReasonCounts[r] = (moodReasonCounts[r] || 0) + 1; }));
   const sortedMoodReasons = Object.entries(moodReasonCounts).sort((a,b) => b[1]-a[1]);
 
-  let habitsPct = 0, habitsDoneTotal = 0, habitsTotal = 0;
+  let habitsDoneTotal = 0, habitsTotal = 0;
   habits.forEach(h => {
     const dates = getHabitDates(h);
     dates.forEach(d => {
@@ -1461,10 +1717,13 @@ function renderAnalytics() {
       }
     });
   });
-  habitsPct = habitsTotal ? Math.round(habitsDoneTotal / habitsTotal * 100) : 0;
+  const habitsPct = habitsTotal ? Math.round(habitsDoneTotal / habitsTotal * 100) : 0;
 
   const cyclePeriodDays = cycleDays.filter(d => d.period).length;
   const cycleSexCount = cycleDays.filter(d => d.sex && d.sex !== 'none').length;
+
+  const tasksDone = tasks.filter(x => x.done).length + archive.filter(x => x.type === 'task').length;
+  const wishesDone = wishes.filter(x => x.done).length + archive.filter(x => x.type === 'wish').length;
 
   container.innerHTML = `
     <div class="stats-grid">
@@ -1477,7 +1736,7 @@ function renderAnalytics() {
     <div class="analytics-block">
       <h3>🎯 Доля осознанных приёмов пищи</h3>
       <div class="progress-bar"><div class="progress-fill" style="width:${mindfulPct}%"></div></div>
-      <p>${mindful} из ${food.length} приёмов пищи были из-за реального голода. ${mindfulPct >= 70 ? 'Отличный показатель!' : mindfulPct >= 40 ? 'Уже неплохо.' : 'Стоит чаще спрашивать себя: «Я правда голодна?»'}</p>
+      <p>${mindful} из ${food.length} приёмов пищи были из-за реального голода.</p>
     </div>
 
     <div class="analytics-block">
@@ -1499,18 +1758,13 @@ function renderAnalytics() {
     </div>
 
     <div class="analytics-block">
-      <h3>🕐 Тренды по времени суток</h3>
-      ${Object.entries(hours).map(([k,c]) => `<div style="font-size:0.82em; margin-bottom:6px;"><div style="display:flex; justify-content:space-between;"><span>${k}</span><span>${c}</span></div></div>`).join('')}
-    </div>
-
-    <div class="analytics-block">
       <h3>🍽️ Уровень голода и сытости</h3>
       <p>Средний голод до еды: <b>${food.length ? (food.reduce((s,e) => s + e.hunger, 0) / food.length).toFixed(1) : '—'}</b> / 5</p>
       <p>Средняя сытость после: <b>${food.length ? (food.reduce((s,e) => s + e.satiety, 0) / food.length).toFixed(1) : '—'}</b> / 5</p>
     </div>
 
     <div class="analytics-block">
-      <h3>⚠️ Эпизоды переедания и еды без голода</h3>
+      <h3>⚠️ Переедания и еда без голода</h3>
       <p>Перееданий: <b>${overfull}</b> · Еды без голода: <b>${noHunger}</b></p>
     </div>
 
@@ -1528,6 +1782,12 @@ function renderAnalytics() {
     <div class="analytics-block">
       <h3>🌸 Цикл</h3>
       <p>Дней с месячными: <b>${cyclePeriodDays}</b> · Отметок секса: <b>${cycleSexCount}</b></p>
+    </div>
+
+    <div class="analytics-block">
+      <h3>📋 Задачи и желания</h3>
+      <p>Выполнено задач: <b>${tasksDone}</b></p>
+      <p>Исполнено желаний: <b>${wishesDone}</b></p>
     </div>
 
     <div class="analytics-block">
@@ -1554,7 +1814,8 @@ function exportData(format) {
     reminders: load(KEYS.reminders), mood: load(KEYS.mood), habits: load(KEYS.habits),
     habitLog: load(KEYS.habitLog), cycleDays: load(KEYS.cycleDays),
     cycleSettings: load(KEYS.cycleSettings), drinks: load(KEYS.drinks),
-    templates: load(KEYS.templates), exportedAt: new Date().toISOString()
+    templates: load(KEYS.templates), tasks: load(KEYS.tasks), wishes: load(KEYS.wishes),
+    ttArchive: load(KEYS.ttArchive), exportedAt: new Date().toISOString()
   };
   if (format === 'json') {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -1587,7 +1848,7 @@ function importData(event) {
         if (data[k]) save(KEYS[k], data[k]);
       });
       showToast('Данные импортированы ✅');
-      renderCalendar(); renderFoodEntries(); renderWater(); renderNotes(); renderReminders();
+      renderCalendar(); renderFoodEntries(); renderWater(); renderNotes(); renderReminders(); renderTT();
     } catch (err) { showToast('Ошибка чтения файла'); }
   };
   reader.readAsText(file);
@@ -1601,6 +1862,7 @@ renderCalendar();
 renderQuickVol();
 renderDrinksSelect();
 renderTemplates();
+renderTT();
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
